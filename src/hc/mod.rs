@@ -24,7 +24,7 @@
 //! | [`encode`]      | Core token-encoding helpers shared by all HC strategies           |
 //! | [`search`]      | Hash-chain insertion and match-search routines                    |
 //! | [`lz4mid`]      | Mid-level path (levels ≤ 9): hash-table fill and compress loop    |
-//! | [`compress_hc`] | Main HC compress loop — greedy and optimal-parser variants        |
+//! | [`mod@compress_hc`] | Main HC compress loop — greedy and optimal-parser variants        |
 //! | [`dispatch`]    | Strategy dispatch: selects hc / lz4mid / optimal at runtime      |
 //! | [`api`]         | Public API — one-shot and streaming compression entry points      |
 //!

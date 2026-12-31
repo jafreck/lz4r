@@ -7,7 +7,7 @@
 //!   handling the `"stdin"` sentinel and rejecting directories.
 //! - [`open_dst_file`] — resolves a path string to a [`DstFile`],
 //!   handling the `"stdout"` and `/dev/null` sentinels, enforcing the
-//!   overwrite policy from [`Prefs`], and tracking whether sparse writes are
+//!   overwrite policy from [`Prefs`](crate::io::prefs::Prefs), and tracking whether sparse writes are
 //!   appropriate for the resulting file descriptor.
 //!
 //! Sentinel string constants ([`STDIN_MARK`], [`STDOUT_MARK`], [`NUL_MARK`],
@@ -337,8 +337,10 @@ mod tests {
     #[test]
     fn open_dst_file_overwrite_false_nonexistent_ok() {
         // If the file does not exist yet, overwrite=false should still work.
-        let mut prefs = Prefs::default();
-        prefs.overwrite = false;
+        let prefs = Prefs {
+            overwrite: false,
+            ..Default::default()
+        };
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("output.lz4");
         let result = open_dst_file(path.to_str().unwrap(), &prefs);
@@ -348,8 +350,10 @@ mod tests {
     #[test]
     fn open_dst_file_sparse_mode_reflects_prefs() {
         // sparse_file_support=1 (auto) → sparse_mode=true for a file (not stdout).
-        let mut prefs = Prefs::default();
-        prefs.sparse_file_support = 1;
+        let mut prefs = Prefs {
+            sparse_file_support: 1,
+            ..Default::default()
+        };
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("sparse.lz4");
         let dst = open_dst_file(path.to_str().unwrap(), &prefs).unwrap();
@@ -367,8 +371,10 @@ mod tests {
         // display_level ≤ 1: no interactive prompt; should return Err.
         use std::sync::atomic::Ordering;
         crate::io::prefs::DISPLAY_LEVEL.store(0, Ordering::Relaxed);
-        let mut prefs = Prefs::default();
-        prefs.overwrite = false;
+        let prefs = Prefs {
+            overwrite: false,
+            ..Default::default()
+        };
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("output.lz4");
         std::fs::write(&path, b"existing").unwrap();

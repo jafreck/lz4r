@@ -1,5 +1,5 @@
 [package]
-name = "lz4-programs-fuzz"
+name = "lz4r-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2021"
@@ -10,7 +10,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 
-[dependencies.lz4-programs]
+[dependencies.lz4r]
 path = ".."
 
 [[bin]]

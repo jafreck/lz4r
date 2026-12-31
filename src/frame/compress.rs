@@ -6,11 +6,11 @@
 //! # Coverage
 //! - cctx lifecycle: [`lz4f_create_compression_context`],
 //!   [`lz4f_free_compression_context`], [`Drop`] for [`Lz4FCCtx`]
-//! - Stream initialisation: [`lz4f_init_stream`]
+//! - Stream initialisation: `lz4f_init_stream`
 //! - Frame header write: [`lz4f_compress_begin_internal`], and all
 //!   `compress_begin*` variants
-//! - Block dispatch: [`CompressMode`] enum replaces the C `compressFunc_t`
-//!   function pointer; dispatched inside [`lz4f_make_block`]
+//! - Block dispatch: `CompressMode` enum replaces the C `compressFunc_t`
+//!   function pointer; dispatched inside `lz4f_make_block`
 //! - Streaming update: [`lz4f_compress_update_impl`], [`lz4f_compress_update`],
 //!   [`lz4f_uncompressed_update`], [`lz4f_flush`], [`lz4f_compress_end`]
 //! - One-shot: [`lz4f_compress_frame_using_cdict`], [`lz4f_compress_frame`]

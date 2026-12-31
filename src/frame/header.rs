@@ -10,7 +10,7 @@
 //! # Contents
 //! - Little-endian read/write helpers: [`read_le32`], [`write_le32`], [`read_le64`], [`write_le64`].
 //! - [`lz4f_compression_level_max`] — the highest valid HC compression level.
-//! - [`lz4f_get_block_size`] — byte capacity for a [`BlockSizeId`](crate::frame::types::BlockSizeId).
+//! - [`lz4f_get_block_size`] — byte capacity for a [`BlockSizeId`].
 //! - [`lz4f_optimal_bsid`] — smallest block size that fits a given source length.
 //! - [`lz4f_header_checksum`] — single-byte frame header integrity check.
 //! - [`lz4f_compress_bound_internal`] — worst-case compressed size for streaming callers.

@@ -277,7 +277,7 @@ impl Prefs {
     /// Sets the number of worker threads, clamped to `[1, NB_WORKERS_MAX]`.
     /// Returns the actual value stored.
     pub fn set_nb_workers(&mut self, nb_workers: i32) -> i32 {
-        let clamped = nb_workers.max(1).min(crate::config::NB_WORKERS_MAX as i32);
+        let clamped = nb_workers.clamp(1, crate::config::NB_WORKERS_MAX as i32);
         self.nb_workers = clamped;
         clamped
     }
@@ -330,7 +330,7 @@ impl Prefs {
     pub fn set_block_size(&mut self, block_size: usize) -> usize {
         const MIN_BLOCK_SIZE: usize = 32;
         const MAX_BLOCK_SIZE: usize = 4 * MB;
-        let block_size = block_size.max(MIN_BLOCK_SIZE).min(MAX_BLOCK_SIZE);
+        let block_size = block_size.clamp(MIN_BLOCK_SIZE, MAX_BLOCK_SIZE);
         self.block_size = block_size;
         // Count bit-pair positions to find the closest standard block-size ID.
         let mut bsid: u32 = 0;

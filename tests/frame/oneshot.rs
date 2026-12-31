@@ -52,9 +52,8 @@ fn decompress_frame_to_vec_truncated_frame() {
     let result = decompress_frame_to_vec(truncated);
     // Should either error or return partial/empty result
     // The stall-detection logic should kick in when no progress is made
-    match result {
-        Ok(v) => assert!(v.len() < data.len()),
-        Err(_) => {} // error is also acceptable
+    if let Ok(v) = result {
+        assert!(v.len() < data.len());
     }
 }
 

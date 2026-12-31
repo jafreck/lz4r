@@ -57,7 +57,7 @@ enum LoadDictMode {
 ///
 /// Mirrors `LZ4_stream_t` from `lz4.h`.  Allocate on the heap with
 /// [`Lz4Stream::new`] (returns `Box<Self>`) to keep the address stable —
-/// this is especially important when [`attach_dictionary`] is in use, since
+/// this is especially important when [`Lz4Stream::attach_dictionary`] is in use, since
 /// `attach_dictionary` stores a pointer into *another* stream's innards.
 ///
 /// # Thread safety
@@ -213,7 +213,7 @@ impl Lz4Stream {
 
     /// Load a dictionary into the stream (slow / high-coverage variant).
     ///
-    /// Like [`load_dict`] but also performs a step-1 pass that inserts
+    /// Like [`Self::load_dict`] but also performs a step-1 pass that inserts
     /// additional references from the beginning of the dictionary, improving
     /// compression on data with repeated structures.
     ///
@@ -324,7 +324,7 @@ impl Lz4Stream {
     /// In **prefix mode** (when the previous `src` is adjacent in memory),
     /// `src` must remain accessible at its original address for at least as
     /// long as the stream is used, because the stream's history pointer may
-    /// point into it.  Heap-copying old data via [`save_dict`] eliminates
+    /// point into it.  Heap-copying old data via [`Self::save_dict`] eliminates
     /// this requirement.
     pub fn compress_fast_continue(&mut self, src: &[u8], dst: &mut [u8], acceleration: i32) -> i32 {
         let table_type = TableType::ByU32;
@@ -348,9 +348,7 @@ impl Lz4Stream {
         // Prevent currentOffset from overflowing the 31-bit ptrdiff_t boundary.
         self.renorm_dict(input_size);
 
-        let acceleration = acceleration
-            .max(LZ4_ACCELERATION_DEFAULT)
-            .min(LZ4_ACCELERATION_MAX);
+        let acceleration = acceleration.clamp(LZ4_ACCELERATION_DEFAULT, LZ4_ACCELERATION_MAX);
 
         // Invalidate tiny dictionaries (< 4 bytes) that are not in prefix mode
         // and not in dictCtx mode.  Doing so allows the faster prefix path to
@@ -587,8 +585,8 @@ impl Lz4Stream {
     /// for persistent storage.
     ///
     /// After this call the stream's history pointer is updated to point at
-    /// `safe_buffer`, so [`compress_fast_continue`] can be called immediately
-    /// without calling [`load_dict`].
+    /// `safe_buffer`, so [`Self::compress_fast_continue`] can be called immediately
+    /// without calling [`Self::load_dict`].
     ///
     /// Returns the number of bytes saved (≤ `min(safe_buffer.len(), 64 KB,
     /// current dict size)`).

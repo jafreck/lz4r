@@ -5,10 +5,10 @@
 //!
 //! - Identity strings (`COMPRESSOR_NAME`, `LZ4_EXTENSION`, …)
 //! - Binary size multipliers (`KB`, `MB`, `GB`)
-//! - The verbosity level used by [`displaylevel!`] and friends
+//! - The verbosity level used by [`crate::displaylevel!`] and friends
 //! - The legacy-command flag that activates `lz4c`-style short options
-//! - The [`displayout!`], [`display!`], [`displaylevel!`], [`debugoutput!`],
-//!   and [`end_process!`] output macros used throughout the CLI
+//! - The [`crate::displayout!`], [`crate::display!`], [`crate::displaylevel!`], [`crate::debugoutput!`],
+//!   and [`crate::end_process!`] output macros used throughout the CLI
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
@@ -115,7 +115,7 @@ macro_rules! displayout {
 
 /// Write a formatted message to **stderr** unconditionally.
 ///
-/// Prefer [`displaylevel!`] when the message should be suppressible.
+/// Prefer [`crate::displaylevel!`] when the message should be suppressible.
 #[macro_export]
 macro_rules! display {
     ($($arg:tt)*) => { eprint!($($arg)*) };

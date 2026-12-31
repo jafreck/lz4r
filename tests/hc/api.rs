@@ -1152,8 +1152,8 @@ fn dict_and_source_data(dict_size: usize, src_size: usize) -> (Vec<u8>, Vec<u8>)
     let dict: Vec<u8> = (0..dict_size).map(|i| (i % 251) as u8).collect();
     let mut src: Vec<u8> = (0..src_size).map(|i| (i % 251) as u8).collect();
     // Add some variation in the second half
-    for i in src_size / 2..src_size {
-        src[i] = ((i * 7 + 13) % 256) as u8;
+    for (i, slot) in src.iter_mut().enumerate().skip(src_size / 2) {
+        *slot = ((i * 7 + 13) % 256) as u8;
     }
     (dict, src)
 }
@@ -1564,7 +1564,7 @@ fn save_dict_hc_larger_than_prefix() {
     // Request more than was compressed
     let saved = unsafe { save_dict_hc(&mut stream, save_buf.as_mut_ptr(), save_buf.len() as i32) };
     assert!(
-        saved >= 0 && saved <= 64,
+        (0..=64).contains(&saved),
         "saved must not exceed prefix: {saved}"
     );
 }
@@ -1994,8 +1994,8 @@ fn compress_hash_chain_three_match_overlap() {
     src[10..19].copy_from_slice(pattern);
     src[18..27].copy_from_slice(pattern);
     // Fill in gaps
-    for i in 27..512 {
-        src[i] = ((i * 7) % 256) as u8;
+    for (i, slot) in src.iter_mut().enumerate().skip(27) {
+        *slot = ((i * 7) % 256) as u8;
     }
     // Add more instances of the pattern to strengthen matches
     for offset in (50..400).step_by(16) {
@@ -2050,8 +2050,8 @@ fn repeating_pattern_across_dict_prefix_boundary() {
 fn ext_dict_repeating_pattern_exercises_search() {
     // Two-byte repeating pattern to exercise pattern-analysis in search.rs
     let mut block1 = vec![0u8; 4096];
-    for i in 0..4096 {
-        block1[i] = if i % 2 == 0 { 0xAB } else { 0xCD };
+    for (i, slot) in block1.iter_mut().enumerate() {
+        *slot = if i % 2 == 0 { 0xAB } else { 0xCD };
     }
     let mut block2 = block1.clone();
     // Slight variation in block2 to force partial matching
@@ -2427,8 +2427,8 @@ fn compress_hc_short_pattern_level_12() {
 fn compress_hc_continue_overlap_detection() {
     // Use a single large buffer and compress overlapping segments
     let mut buf = vec![0u8; 256 * 1024];
-    for i in 0..buf.len() {
-        buf[i] = (i % 251) as u8;
+    for (i, slot) in buf.iter_mut().enumerate() {
+        *slot = (i % 251) as u8;
     }
 
     let mut stream = Lz4StreamHc::create().unwrap();
@@ -2441,7 +2441,7 @@ fn compress_hc_continue_overlap_detection() {
             &mut stream,
             buf.as_ptr(),
             dst1.as_mut_ptr(),
-            (64 * 1024) as i32,
+            64 * 1024,
             dst1.len() as i32,
         )
     };
@@ -2455,7 +2455,7 @@ fn compress_hc_continue_overlap_detection() {
             &mut stream,
             buf.as_ptr().add(offset),
             dst1.as_mut_ptr(),
-            (64 * 1024) as i32,
+            64 * 1024,
             dst1.len() as i32,
         )
     };
@@ -2467,7 +2467,7 @@ fn compress_hc_continue_overlap_detection() {
             &mut stream,
             buf.as_ptr().add(128 * 1024),
             dst1.as_mut_ptr(),
-            (64 * 1024) as i32,
+            64 * 1024,
             dst1.len() as i32,
         )
     };
