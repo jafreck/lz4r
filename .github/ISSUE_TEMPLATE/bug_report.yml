@@ -1,0 +1,31 @@
+name: Bug Report
+description: Report a bug, LZ4 parity mismatch, or crash in lz4r
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Description
+      description: Clear description of the bug and expected behavior (including upstream LZ4 1.10.0 behavior if relevant).
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps
+      description: Minimal Rust snippet, CLI invocation, or input payload used to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS/arch, Rust toolchain version, lz4r version/commit, and enabled Cargo features.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Output
+      description: Relevant error output, backtrace, or diff against C lz4.
+      render: text

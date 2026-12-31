@@ -1,21 +1,15 @@
 ## Summary
 
-<!-- What does this PR do? Why is it needed? -->
+<!-- Describe what changed and why. -->
 
-## Changes
+## LZ4 Parity Impact
 
-<!-- List the key changes made. -->
+<!-- Note any impact on LZ4 1.10.0 block/HC/frame wire format, CLI behavior, or C-ABI exports. -->
 
--
+## Checklist
 
-## Testing
-
-<!-- Describe how the change has been tested. -->
-
-- [ ] `cargo test` passes locally
-- [ ] `cargo clippy --all-targets` is clean
-- [ ] `cargo fmt --all --check` passes
-
-## Notes
-
-<!-- Anything reviewers should pay special attention to, or known trade-offs. -->
+- [ ] `cargo fmt --all --check`
+- [ ] `cargo clippy --all-targets --all-features --locked -- -D warnings`
+- [ ] `cargo test --all-features --locked`
+- [ ] `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features --locked`
+- [ ] `cargo package --locked`
