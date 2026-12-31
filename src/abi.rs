@@ -33,6 +33,14 @@ fn ok_or_zero(n: i32) -> c_int {
 //
 // Returns number of bytes written to dst, or 0 on failure.
 // ─────────────────────────────────────────────────────────────────────────────
+/// Compress `src` into `dst` using default acceleration (`LZ4_compress_default`).
+///
+/// Returns the number of bytes written to `dst`, or `0` on failure.
+///
+/// # Safety
+/// - `src` must be valid for reads of `src_size` bytes when non-null and `src_size > 0`.
+/// - `dst` must be valid for writes of `dst_capacity` bytes when non-null and `dst_capacity > 0`.
+/// - `src` and `dst` must not overlap.
 #[no_mangle]
 pub unsafe extern "C" fn LZ4_compress_default(
     src: *const c_char,
@@ -59,6 +67,14 @@ pub unsafe extern "C" fn LZ4_compress_default(
 //
 // Returns number of bytes written to dst, or 0 on failure.
 // ─────────────────────────────────────────────────────────────────────────────
+/// Compress `src` into `dst` with a caller-specified acceleration factor (`LZ4_compress_fast`).
+///
+/// Returns the number of bytes written to `dst`, or `0` on failure.
+///
+/// # Safety
+/// - `src` must be valid for reads of `src_size` bytes when non-null and `src_size > 0`.
+/// - `dst` must be valid for writes of `dst_capacity` bytes when non-null and `dst_capacity > 0`.
+/// - `src` and `dst` must not overlap.
 #[no_mangle]
 pub unsafe extern "C" fn LZ4_compress_fast(
     src: *const c_char,
@@ -88,6 +104,14 @@ pub unsafe extern "C" fn LZ4_compress_fast(
 //
 // Returns number of bytes written to dst, or a negative value on error.
 // ─────────────────────────────────────────────────────────────────────────────
+/// Decompress a raw LZ4 block from `src` into `dst` (`LZ4_decompress_safe`).
+///
+/// Returns the number of decompressed bytes written to `dst`, or a negative value on error.
+///
+/// # Safety
+/// - `src` must be valid for reads of `compressed_size` bytes when non-null and `compressed_size > 0`.
+/// - `dst` must be valid for writes of `dst_capacity` bytes when non-null and `dst_capacity > 0`.
+/// - `src` and `dst` must not overlap.
 #[no_mangle]
 pub unsafe extern "C" fn LZ4_decompress_safe(
     src: *const c_char,
@@ -115,6 +139,14 @@ pub unsafe extern "C" fn LZ4_decompress_safe(
 //
 // Returns number of bytes written to dst, or 0 on failure.
 // ─────────────────────────────────────────────────────────────────────────────
+/// Compress `src` into `dst` using LZ4 high-compression mode (`LZ4_compress_HC`).
+///
+/// Returns the number of bytes written to `dst`, or `0` on failure.
+///
+/// # Safety
+/// - `src` must be valid for reads of `src_size` bytes when non-null and `src_size > 0`.
+/// - `dst` must be valid for writes of `dst_capacity` bytes when non-null and `dst_capacity > 0`.
+/// - `src` and `dst` must not overlap.
 #[no_mangle]
 pub unsafe extern "C" fn LZ4_compress_HC(
     src: *const c_char,

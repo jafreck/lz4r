@@ -6,7 +6,7 @@
 //!
 //! - [`crate::io::decompress_frame`] for LZ4 frame-format streams
 //! - [`crate::io::decompress_legacy`] for the legacy block-stream format
-//! - [`pass_through`] for unrecognised headers when pass-through mode is active
+//! - `pass_through` for unrecognised headers when pass-through mode is active
 //! - Skippable frames (`0x184D2A50`–`0x184D2A5F`) are silently discarded
 //!
 //! The public API exposes two functions:
@@ -40,13 +40,13 @@
 //!
 //! - **Sparse writes**: The frame and legacy decoders write to `impl Write`
 //!   and cannot call `fwrite_sparse` themselves.  Concrete `File` outputs are
-//!   wrapped in [`SparseWriter`], which forwards every write through
+//!   wrapped in `SparseWriter`, which forwards every write through
 //!   `fwrite_sparse` and defers trailing-zeros finalisation until the entire
 //!   dispatch loop completes.  The C implementation calls `fwriteSparseEnd`
 //!   at the end of each frame decoder, but because no intervening real data is
 //!   written between frames, the deferred approach is functionally equivalent.
 //!
-//! - **File stat propagation**: Uses the `filetime` crate for mtime and
+//! - **File stat propagation**: Uses `std::fs::File::set_times` for mtime and
 //!   `std::fs::set_permissions` for mode bits, matching the behaviour of
 //!   `UTIL_setFileStat` in the reference implementation.
 //!
@@ -250,9 +250,8 @@ fn decompress_loop<R: Read, W: Write>(
             // Use a single-byte read to distinguish clean EOF from mid-read EOF
             // (mirrors `if (nbReadBytes==0) { nbFrames = 0; return ENDOFSTREAM; }`
             // at lz4io.c:2357).
-            match src.read(&mut mb[..1])? {
-                0 => break, // Clean EOF — end of stream.
-                _ => {}
+            if src.read(&mut mb[..1])? == 0 {
+                break; // Clean EOF — end of stream.
             }
             if let Err(e) = src.read_exact(&mut mb[1..]) {
                 return Err(io::Error::new(
@@ -478,10 +477,16 @@ fn decompress_dst_file(
     let is_special_dst = dst_path == STDOUT_MARK || dst_path == NUL_MARK;
     if !is_special_dst {
         if let Some(meta) = &src_stat {
-            // Modification time via the `filetime` crate.
+            // Modification time via std::fs::File::set_times.
             if let Ok(mtime) = meta.modified() {
-                let ft = filetime::FileTime::from_system_time(mtime);
-                let _ = filetime::set_file_mtime(dst_path, ft);
+                let times = fs::FileTimes::new().set_modified(mtime);
+                #[cfg(unix)]
+                let opened = File::open(dst_path);
+                #[cfg(not(unix))]
+                let opened = OpenOptions::new().write(true).open(dst_path);
+                if let Ok(f) = opened {
+                    let _ = f.set_times(times);
+                }
             }
             // Permissions via std::fs.
             let _ = fs::set_permissions(dst_path, meta.permissions());
@@ -843,10 +848,12 @@ mod tests {
         stream.extend_from_slice(&magic.to_le_bytes());
         stream.extend_from_slice(payload);
 
-        let mut prefs = Prefs::default();
-        prefs.pass_through = true;
-        prefs.overwrite = true;
-        prefs.test_mode = false;
+        let prefs = Prefs {
+            pass_through: true,
+            overwrite: true,
+            test_mode: false,
+            ..Default::default()
+        };
 
         let mut resources = DecompressResources::new(&prefs).unwrap();
         let mut src = Cursor::new(stream.clone());

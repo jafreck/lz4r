@@ -943,11 +943,8 @@ fn compress_dest_size_zero_capacity() {
     let src: Vec<u8> = vec![b'A'; 100];
     let mut dst = vec![0u8; 0];
     let result = compress_dest_size(&src, &mut dst);
-    match result {
-        Ok((_consumed, compressed)) => {
-            assert_eq!(compressed, 0);
-        }
-        Err(_) => {} // error for zero capacity is acceptable
+    if let Ok((_consumed, compressed)) = result {
+        assert_eq!(compressed, 0);
     }
 }
 

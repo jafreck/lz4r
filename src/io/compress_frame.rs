@@ -752,9 +752,11 @@ mod tests {
         let dict_path = dir.path().join("dict.bin");
         std::fs::write(&dict_path, b"hello world dictionary content for testing").unwrap();
 
-        let mut prefs = Prefs::default();
-        prefs.use_dictionary = true;
-        prefs.dictionary_filename = Some(dict_path.to_str().unwrap().to_owned());
+        let prefs = Prefs {
+            use_dictionary: true,
+            dictionary_filename: Some(dict_path.to_str().unwrap().to_owned()),
+            ..Default::default()
+        };
 
         let ress = CompressResources::new(&prefs).expect("new() with dict should succeed");
         assert!(ress.cdict.is_some());
@@ -791,16 +793,20 @@ mod tests {
 
     #[test]
     fn effective_block_size_uses_block_size_when_set() {
-        let mut p = Prefs::default();
-        p.block_size = 128 * KB;
+        let p = Prefs {
+            block_size: 128 * KB,
+            ..Default::default()
+        };
         assert_eq!(effective_block_size(&p), 128 * KB);
     }
 
     #[test]
     fn effective_block_size_derives_from_id_when_zero() {
-        let mut p = Prefs::default();
-        p.block_size = 0;
-        p.block_size_id = 4;
+        let mut p = Prefs {
+            block_size: 0,
+            block_size_id: 4,
+            ..Default::default()
+        };
         assert_eq!(effective_block_size(&p), 64 * KB);
         p.block_size_id = 7;
         assert_eq!(effective_block_size(&p), 4 * MB);
@@ -852,9 +858,11 @@ mod tests {
         let original: Vec<u8> = (0u8..=255).cycle().take(200 * 1024).collect();
         std::fs::write(&src_path, &original).unwrap();
 
-        let mut prefs = Prefs::default();
-        prefs.block_size_id = 4; // 64 KB blocks → multi-block path
-        prefs.block_size = 64 * KB;
+        let prefs = Prefs {
+            block_size_id: 4, // 64 KB blocks → multi-block path
+            block_size: 64 * KB,
+            ..Default::default()
+        };
 
         compress_filename(
             src_path.to_str().unwrap(),

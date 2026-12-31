@@ -1503,12 +1503,12 @@ fn display_info_multiple_real_files() {
 
     let src1 = dir.path().join("multi1.bin");
     let dst1 = dir.path().join("multi1.lz4");
-    std::fs::write(&src1, &[0xAA; 5000]).unwrap();
+    std::fs::write(&src1, [0xAA; 5000]).unwrap();
     compress_filename(src1.to_str().unwrap(), dst1.to_str().unwrap(), 1, &prefs).unwrap();
 
     let src2 = dir.path().join("multi2.bin");
     let dst2 = dir.path().join("multi2.lz4");
-    std::fs::write(&src2, &[0xBB; 10000]).unwrap();
+    std::fs::write(&src2, [0xBB; 10000]).unwrap();
     compress_filename(src2.to_str().unwrap(), dst2.to_str().unwrap(), 1, &prefs).unwrap();
 
     let paths = [dst1.to_str().unwrap(), dst2.to_str().unwrap()];
@@ -1661,8 +1661,8 @@ fn display_info_multiple_files_p6() {
     let dst1 = dir.path().join("multi1.lz4");
     let src2 = dir.path().join("multi2.bin");
     let dst2 = dir.path().join("multi2.lz4");
-    std::fs::write(&src1, &vec![b'A'; 1000]).unwrap();
-    std::fs::write(&src2, &vec![b'B'; 2000]).unwrap();
+    std::fs::write(&src1, vec![b'A'; 1000]).unwrap();
+    std::fs::write(&src2, vec![b'B'; 2000]).unwrap();
     let prefs = Prefs::default();
     compress_filename(src1.to_str().unwrap(), dst1.to_str().unwrap(), 1, &prefs).unwrap();
     compress_filename(src2.to_str().unwrap(), dst2.to_str().unwrap(), 1, &prefs).unwrap();

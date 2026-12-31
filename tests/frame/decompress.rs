@@ -1095,9 +1095,9 @@ fn decode_header_bd_low_nibble_nonzero_returns_err() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Feed a skippable frame 4 bytes at a time so that:
-///   - First call: 4 bytes (magic) arrive → fewer than MIN_FH_SIZE → StoreFrameHeader staging
-///   - Second call: next 4 bytes arrive → decode_header called with from_header_buf=true
-///                  AND frame is skippable → hits lines 174-188.
+/// - First call: 4 bytes (magic) arrive → fewer than MIN_FH_SIZE → StoreFrameHeader staging
+/// - Second call: next 4 bytes arrive → decode_header called with from_header_buf=true
+///   AND frame is skippable → hits lines 174-188.
 #[test]
 fn decompress_skippable_frame_via_staged_header_covers_from_header_buf_path() {
     // Build a minimal skippable frame: magic (4 bytes) + size (4 bytes) + 0-byte payload.
@@ -2405,9 +2405,8 @@ fn get_frame_info_fresh_context_normal_path() {
     // Get header size first
     let h_size = lz4::frame::decompress::lz4f_header_size(&frame[..11]).unwrap_or(7);
     let (fi, consumed, hint) = lz4f_get_frame_info(&mut dctx, &frame[..h_size]).unwrap();
-    assert!(consumed > 0 || consumed == 0);
-    assert!(hint > 0 || hint == 0);
-    let _ = fi;
+    assert_eq!(consumed, h_size);
+    let _ = (fi, hint);
 }
 
 // ---------------------------------------------------------------------------
@@ -3730,11 +3729,8 @@ fn decode_header_truncated_returns_error() {
     let result = lz4f_decompress(&mut dctx, Some(&mut dst), &[0x04, 0x22, 0x4D], None);
     // Should still succeed with hint, not error, since it stages partial header
     // Feed the rest in next call
-    match result {
-        Ok((sc, _dw, hint)) => {
-            assert!(hint > 0 || sc < 3);
-        }
-        Err(_) => {} // Also acceptable
+    if let Ok((sc, _dw, hint)) = result {
+        assert!(hint > 0 || sc < 3);
     }
 }
 
@@ -3747,9 +3743,9 @@ fn decode_header_reserved_flag_set() {
     let mut hdr = Vec::new();
     hdr.extend_from_slice(&0x184D2204u32.to_le_bytes()); // magic
                                                          // FLG: version=01, block_mode=1, no checksums, reserved bit 1 SET
-    hdr.push(0b01_1_0_0_0_1_0); // bit1 = reserved, set to 1
-    hdr.push(0b0_111_0000); // BD: block_size_id=7, no reserved bits
-                            // Header checksum will be wrong, but the reserved flag check comes first
+    hdr.push(0b0110_0010); // bit1 = reserved, set to 1
+    hdr.push(0b0111_0000); // BD: block_size_id=7, no reserved bits
+                           // Header checksum will be wrong, but the reserved flag check comes first
     hdr.push(0x00); // placeholder HC
     let result = lz4f_decompress(&mut dctx, Some(&mut dst), &hdr, None);
     assert!(result.is_err());
@@ -3841,9 +3837,9 @@ fn one_byte_at_a_time_uncompressed_blocks() {
     // Magic number
     frame.extend_from_slice(&0x184D2204u32.to_le_bytes());
     // FLG: version=01, block_mode=1(independent), no checksums
-    let flg: u8 = 0b01_1_0_0_0_0_0;
+    let flg: u8 = 0b0110_0000;
     // BD: block_size_id=4 (64KB), reserved=0
-    let bd: u8 = 0b0_100_0000;
+    let bd: u8 = 0b0100_0000;
     frame.push(flg);
     frame.push(bd);
     // Header checksum

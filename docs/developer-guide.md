@@ -1,10 +1,8 @@
-# Developer Guide: lz4-rust
+# Developer Guide: lz4r
 
-**Migration**: lz4-to-rust  
-**Source**: LZ4 v1.10.0 (C)  
-**Target**: Rust (stable, edition 2021)  
-**Date**: 2026-02-22  
-**Version**: 1.10.0
+**Source**: LZ4 v1.10.0 (C)
+**Target**: Rust (MSRV 1.85, edition 2021)
+**Package**: `lz4r` (library crate `lz4`, binary `lz4`)
 
 ---
 
@@ -12,7 +10,7 @@
 
 | Tool | Version | Purpose |
 |------|---------|---------|
-| Rust toolchain | stable ≥ 1.70 | Compilation |
+| Rust toolchain | stable ≥ 1.85 | Compilation |
 | Cargo | (bundled with Rust) | Build, test, dependency management |
 | `rustup` | any | Toolchain management |
 
@@ -24,77 +22,75 @@ No C compiler or system LZ4 library is required — this is a pure-Rust implemen
 
 ## Getting Started
 
-### Clone / Locate the Crate
+### Clone
 
-The migrated crate lives at:
+```bash
+git clone https://github.com/jafreck/lz4r.git
+cd lz4r
 ```
-tmp/lz4-rust-output/
-```
-(relative to the lz4-c-project fixture root).
 
 ### Build
 
 ```bash
-cd tmp/lz4-rust-output
-cargo build
+cargo build --locked
 ```
 
-For an optimized release build:
+For an optimized release build with multithreading and recursive directory support:
 ```bash
-cargo build --release
+cargo build --release --locked --features multithread,recursive
 ```
 
 ### Run Tests
 
 ```bash
-cargo test
+cargo test --all-features --locked
 ```
 
-Expected output: **856 tests pass** across 23 integration test suites + 2 doc-tests, 0 failures.
+Expected output: **2,642 tests pass** across unit, integration, e2e, and doctest suites, 0 failures.
 
-### Check (no codegen)
+### Lint & Docs
 
 ```bash
-cargo check
+cargo fmt --all --check
+cargo clippy --all-targets --all-features --locked -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features --locked
+cargo package --locked
 ```
-
-### Lint
-
-```bash
-cargo clippy
-```
-
-Note: 16 known warnings (see [Known Issues](./known-issues.md)) are expected and do not indicate bugs.
 
 ---
 
 ## Project Layout
 
 ```
-tmp/lz4-rust-output/
-├── Cargo.toml          # Package manifest
+lz4r/
+├── Cargo.toml          # Package manifest (crate `lz4r`, lib/bin `lz4`)
 ├── Cargo.lock          # Locked dependency versions
+├── build.rs            # Platform sparse-file detection
 ├── src/
-│   ├── lib.rs          # Crate root — public re-exports
+│   ├── lib.rs          # Crate root — public re-exports and doctest
+│   ├── main.rs         # `lz4` CLI binary entry point
+│   ├── abi.rs          # Optional C-ABI exports (--features c-abi)
 │   ├── block/          # Core block compression/decompression
-│   ├── hc/             # High-compression codec
+│   ├── hc/             # High-compression codec (levels 1–12)
 │   ├── frame/          # LZ4 Frame format
-│   ├── file.rs         # File I/O wrapper
+│   ├── file.rs         # Streaming Read/Write file wrapper
+│   ├── io/             # File-level compression/decompression engine
+│   ├── cli/            # CLI argument parsing, aliases, help
+│   ├── bench/          # In-binary benchmarking engine
+│   ├── util/           # File status, sizing, directory traversal
 │   └── xxhash.rs       # xxhash-rust crate wrapper
-├── tests/              # Integration tests (one file per migration task)
-└── __tests__/          # Additional test fixtures
+├── benches/            # Criterion microbenchmarks
+├── e2e/                # End-to-end and C-interop test suites
+├── fuzz/               # cargo-fuzz targets (nightly)
+├── tests/              # Subsystem unit & integration test suites
+└── docs/               # Architecture, API, benchmark, and migration docs
 ```
 
 ---
 
 ## Dependencies
 
-```toml
-[dependencies]
-xxhash-rust = { version = "0.8", features = ["xxh32"] }
-```
-
-Only one external dependency. `xxhash-rust` provides a pure-Rust implementation of XXH32/XXH64. All other functionality is implemented in this crate using the Rust standard library.
+Core codec hashing uses `xxhash-rust` (pure-Rust XXH32/XXH64). The CLI and multi-threaded I/O layers use standard Rust ecosystem crates (`rayon`, `crossbeam-channel`, `walkdir`, `nix`, `anyhow`, `libc`, optional `num_cpus`, plus `winapi` on Windows).
 
 ### Updating Dependencies
 
@@ -102,7 +98,7 @@ Only one external dependency. `xxhash-rust` provides a pure-Rust implementation 
 cargo update
 ```
 
-Dependency versions are locked in `Cargo.lock`. The `xxhash-rust` crate is semantically versioned and backward-compatible within the `0.8` minor series.
+Dependency versions are locked in `Cargo.lock` and verified with `cargo deny check` (`deny.toml`).
 
 ---
 
@@ -110,11 +106,13 @@ Dependency versions are locked in `Cargo.lock`. The `xxhash-rust` crate is seman
 
 ### As a Library
 
-Add to your `Cargo.toml`:
+Add to your `Cargo.toml` (or run `cargo add lz4r`):
 ```toml
 [dependencies]
-lz4 = { path = "path/to/tmp/lz4-rust-output" }
+lz4r = "0.1"
 ```
+
+Note that the library target is named `lz4`, so import items with `use lz4::...;`.
 
 ### One-Shot Block Compression
 
@@ -201,42 +199,19 @@ reader.read_to_end(&mut decompressed)?;
 
 ### Test Organization
 
-Integration tests are in `tests/`, one file per migration task:
+Tests are grouped by subsystem under `tests/` (`block`, `hc`, `frame`, `file_api`, `io`, `cli`, `bench`, `util`, `xxhash`, `lorem`, `timefn`, `threadpool`, `platform_config`, `lib_api`, `crate_setup`) plus 11 end-to-end suites under `e2e/` (including C interop and CLI integration).
 
-| Test File | Coverage |
-|-----------|---------|
-| `task_001_crate_setup.rs` | Cargo project structure |
-| `task_002_xxhash.rs` | XXH32 correctness |
-| `task_003_block_types.rs` | Constants, helpers |
-| `task_004_compress.rs` | Block compression |
-| `task_005_stream.rs` | Streaming compress |
-| `task_006_decompress_core.rs` | Decompress engine |
-| `task_007_decompress_api.rs` | Decompress API |
-| `task_008_hc_types.rs` | HC context init |
-| `task_009_hc_encode.rs` | Sequence encoder |
-| `task_010_hc_lz4mid.rs` | LZ4MID strategy |
-| `task_011_hc_search.rs` | HC search |
-| `task_012_compress_hc.rs` | HC compress loop |
-| `task_013_dispatch.rs` | Strategy dispatch |
-| `task_014_hc_api.rs` | Public HC API |
-| `task_015_frame_types.rs` | Frame types |
-| `task_016_frame_header.rs` | Frame header encode/decode |
-| `task_017_cdict.rs` | Dictionary API |
-| `task_018_frame_compress.rs` | Frame compression |
-| `task_019_frame_decompress.rs` | Frame decompression |
-| `task_020_file.rs` | File I/O |
-| `task_021_lib.rs` | Crate root + integration |
-
-### Running a Specific Test
+### Running a Specific Test Suite
 
 ```bash
-cargo test task_004_compress
+cargo test --test block --all-features --locked
+cargo test --test e2e_cli_integration --all-features --locked
 ```
 
 ### Running Tests with Output
 
 ```bash
-cargo test -- --nocapture
+cargo test --all-features --locked -- --nocapture
 ```
 
 ---
@@ -246,17 +221,18 @@ cargo test -- --nocapture
 ### Modifying a Module
 
 1. Edit the relevant `src/` file.
-2. Run `cargo check` to verify compilation.
-3. Run `cargo test` to verify correctness.
-4. Optionally run `cargo clippy` for linting.
+2. Run `cargo fmt --all --check`.
+3. Run `cargo clippy --all-targets --all-features --locked -- -D warnings`.
+4. Run `cargo test --all-features --locked`.
+5. Run `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features --locked`.
 
 ### Adding a Function
 
 All public functions should:
 1. Be declared `pub` in the appropriate module.
-2. Have a Rustdoc comment (`///`) describing parameters, return value, and safety (if `unsafe`).
+2. Have a Rustdoc comment (`///`) describing parameters, return value, and `# Safety` (if `unsafe`).
 3. Be re-exported from `src/lib.rs` if they are top-level API items.
-4. Have at least one integration test.
+4. Have matching unit or integration tests.
 
 ### Unsafe Code
 
@@ -268,10 +244,10 @@ All `unsafe` blocks **must** include a `// SAFETY:` comment explaining the invar
 
 | Build mode | Output |
 |-----------|--------|
-| `cargo build` | `target/debug/liblz4.rlib` (Rust lib), `target/debug/liblz4.so` / `.dylib` / `.dll` (C-compatible dynamic lib) |
-| `cargo build --release` | `target/release/liblz4.rlib`, `target/release/liblz4.so` |
+| `cargo build` | `target/debug/liblz4.rlib`, `target/debug/liblz4.a`, `target/debug/lz4` |
+| `cargo build --release --features c-abi` | `target/release/liblz4.rlib`, `target/release/liblz4.a` (with C-ABI exports), `target/release/lz4` |
 
-The crate-type `["cdylib", "rlib"]` matches the C library's dual static/shared output.
+The crate-type `["rlib", "staticlib"]` supports both native Rust consumers and C/C++ static linking via `--features c-abi`.
 
 ---
 

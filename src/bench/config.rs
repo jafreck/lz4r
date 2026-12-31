@@ -208,7 +208,7 @@ mod tests {
     fn setter_chain() {
         let mut cfg = BenchConfig::default();
         cfg.set_nb_seconds(5)
-            .set_block_size(1 * MB)
+            .set_block_size(MB)
             .set_decode_only(true)
             .set_skip_checksums(true);
         assert_eq!(cfg.nb_seconds, 5);

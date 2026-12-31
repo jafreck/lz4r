@@ -62,10 +62,12 @@ pub struct CliInit {
 pub fn detect_alias(argv0: &str) -> CliInit {
     let exe_name = last_name_from_path(argv0);
 
-    let mut prefs = Prefs::default();
     // `Prefs::default()` sets overwrite to true; the normal invocation path starts
     // with it disabled.  The lz4cat branch below re-enables it explicitly.
-    prefs.overwrite = false;
+    let mut prefs = Prefs {
+        overwrite: false,
+        ..Default::default()
+    };
     prefs.set_block_size_id(LZ4IO_BLOCKSIZEID_DEFAULT);
 
     let mut op_mode = OpMode::Auto;

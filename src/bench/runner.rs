@@ -3,7 +3,7 @@
 //! This module coordinates the three high-level operations the benchmark driver
 //! needs before measuring throughput:
 //!
-//! 1. **Memory estimation** ([`find_max_mem`]): determines the largest contiguous
+//! 1. **Memory estimation** (`find_max_mem`): determines the largest contiguous
 //!    buffer the process can safely allocate for benchmark input data.
 //! 2. **File loading** ([`load_files`]): reads one or more files into a single
 //!    contiguous buffer, capped by the estimated memory limit.
@@ -69,7 +69,7 @@ fn find_max_mem(required_mem: u64) -> usize {
 ///
 /// Extracts the basename of `display_name` (strips any leading path component,
 /// checking `'\\'` first, then `'/'`) and iterates `c_level..=c_level_last`,
-/// constructing a fresh [`CompressionStrategy`] and [`FrameDecompressor`] for
+/// constructing a fresh [`CompressionStrategy`](super::compress_strategy::CompressionStrategy) and [`FrameDecompressor`] for
 /// each level before delegating to [`bench_mem`]. Fresh per-level state ensures
 /// that dictionary or codec internals from one level do not bleed into the next.
 ///
@@ -241,7 +241,7 @@ pub fn load_files(
 /// Benchmark a set of files across a range of compression levels.
 ///
 /// Computes the total corpus size, derives a safe buffer limit with
-/// [`find_max_mem`] (also capping at [`LZ4_MAX_INPUT_SIZE`]), loads the files
+/// `find_max_mem` (also capping at [`crate::block::LZ4_MAX_INPUT_SIZE`]), loads the files
 /// into that buffer with [`load_files`], then delegates to [`bench_c_level`]
 /// for every level in `c_level..=c_level_last`.
 pub fn bench_file_table(

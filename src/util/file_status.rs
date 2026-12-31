@@ -6,19 +6,17 @@
 //! - [`is_reg_file`]   — true if a path refers to a regular file
 //! - [`is_directory`]  — true if a path refers to a directory
 //! - [`is_reg_fd`]     — true if a raw file descriptor refers to a regular
-//!                       file (available on POSIX and Windows targets)
+//!   file (available on POSIX and Windows targets)
 //! - [`set_file_stat`] — apply modification time, ownership (POSIX), and
-//!                       permission bits to a regular file
+//!   permission bits to a regular file
 //!
-//! Ownership and permission operations use the [`filetime`] and [`nix`] crates
-//! on POSIX targets and `libc` on Windows.
+//! Ownership and permission operations use `std::fs` and [`nix`] on POSIX
+//! targets and `std::fs` / `libc` on Windows.
 
-use std::fs;
+use std::fs::{self, FileTimes};
 use std::io;
 use std::path::Path;
 use std::time::SystemTime;
-
-use filetime::FileTime;
 
 #[cfg(unix)]
 use std::os::unix::io::RawFd;
@@ -36,8 +34,8 @@ use libc;
 /// * `uid`   — desired owner UID (POSIX only; ignored on other targets)
 /// * `gid`   — desired owner GID (POSIX only; ignored on other targets)
 /// * `mode`  — permission bits; only the lower 12 bits are applied
-///             (`mode & 0o7777`), i.e. rwxrwxrwx plus the setuid/setgid/sticky
-///             bits. On Windows only the read-only bit is honoured.
+///   (`mode & 0o7777`), i.e. rwxrwxrwx plus the setuid/setgid/sticky
+///   bits. On Windows only the read-only bit is honoured.
 pub fn set_file_stat(
     path: &Path,
     mtime: SystemTime,
@@ -53,10 +51,14 @@ pub fn set_file_stat(
     }
 
     // Set modification time; access time is updated to now (current wall-clock).
-    // filetime handles the platform-specific syscall (utimensat on POSIX, SetFileTime on Windows).
-    let atime = FileTime::from_system_time(SystemTime::now());
-    let ft_mtime = FileTime::from_system_time(mtime);
-    filetime::set_file_times(path, atime, ft_mtime)?;
+    let times = FileTimes::new()
+        .set_accessed(SystemTime::now())
+        .set_modified(mtime);
+    #[cfg(unix)]
+    let file = fs::File::open(path)?;
+    #[cfg(not(unix))]
+    let file = fs::OpenOptions::new().write(true).open(path)?;
+    file.set_times(times)?;
 
     // Copy ownership — POSIX only (chown is absent on Windows).
     #[cfg(unix)]

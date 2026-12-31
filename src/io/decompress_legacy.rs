@@ -17,7 +17,7 @@
 //! # Threading
 //!
 //! When `prefs.nb_workers > 1` the multi-threaded path reads compressed blocks
-//! in batches of [`NB_BUFFSETS`] and decompresses each batch in parallel via
+//! in batches of `NB_BUFFSETS` and decompresses each batch in parallel via
 //! rayon, then writes results in order on the calling thread.  The
 //! single-threaded path processes one block at a time.
 //!
@@ -386,8 +386,10 @@ mod tests {
         let stream = make_legacy_stream(original);
         let payload = legacy_payload(&stream);
 
-        let mut prefs = Prefs::default();
-        prefs.nb_workers = 2; // MT path
+        let prefs = Prefs {
+            nb_workers: 2, // MT path
+            ..Default::default()
+        };
         let res = make_resources();
         let mut out = Vec::new();
         let (size, magic) =
@@ -406,10 +408,14 @@ mod tests {
         let payload = legacy_payload(&stream);
 
         let res = make_resources();
-        let mut prefs_st = Prefs::default();
-        prefs_st.nb_workers = 0;
-        let mut prefs_mt = Prefs::default();
-        prefs_mt.nb_workers = 4;
+        let prefs_st = Prefs {
+            nb_workers: 0,
+            ..Default::default()
+        };
+        let prefs_mt = Prefs {
+            nb_workers: 4,
+            ..Default::default()
+        };
 
         let mut out_st = Vec::new();
         let (sz_st, mag_st) = decode_legacy_stream(

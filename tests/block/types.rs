@@ -357,9 +357,9 @@ fn memcpy_using_offset_offset2_replicates_pattern() {
         let dst_end = dst_ptr.add(copy_len);
         memcpy_using_offset(dst_ptr, src_ptr, dst_end, 2);
     }
-    for i in 0..copy_len {
+    for (i, &byte) in dst_buf.iter().enumerate().take(copy_len) {
         let expected = if i % 2 == 0 { 0x11u8 } else { 0x22u8 };
-        assert_eq!(dst_buf[i], expected, "offset=2 at index {i}");
+        assert_eq!(byte, expected, "offset=2 at index {i}");
     }
 }
 
@@ -587,13 +587,8 @@ fn put_and_get_position_byptr() {
     let mut table = [core::ptr::null::<u8>(); LZ4_HASH_SIZE_U32];
     let h = 5u32;
     unsafe {
-        put_position_on_hash(
-            ptr,
-            h,
-            table.as_mut_ptr() as *mut *const u8,
-            TableType::ByPtr,
-        );
-        let got = get_position_on_hash(h, table.as_ptr() as *const *const u8, TableType::ByPtr);
+        put_position_on_hash(ptr, h, table.as_mut_ptr(), TableType::ByPtr);
+        let got = get_position_on_hash(h, table.as_ptr(), TableType::ByPtr);
         assert_eq!(got, ptr);
     }
 }
@@ -713,8 +708,8 @@ fn memcpy_using_offset_offset_3() {
 #[test]
 fn memcpy_using_offset_offset_5() {
     let mut buf = vec![0u8; 256];
-    for i in 0..5 {
-        buf[i] = (i as u8 + 1) * 10;
+    for (i, slot) in buf.iter_mut().enumerate().take(5) {
+        *slot = (i as u8 + 1) * 10;
     }
     let dst_start = 5usize;
     let copy_len = 40usize;
@@ -733,8 +728,8 @@ fn memcpy_using_offset_offset_5() {
 #[test]
 fn memcpy_using_offset_offset_6() {
     let mut buf = vec![0u8; 256];
-    for i in 0..6 {
-        buf[i] = (i as u8 + 1) * 11;
+    for (i, slot) in buf.iter_mut().enumerate().take(6) {
+        *slot = (i as u8 + 1) * 11;
     }
     let dst_start = 6usize;
     let copy_len = 48usize;
@@ -753,8 +748,8 @@ fn memcpy_using_offset_offset_6() {
 #[test]
 fn memcpy_using_offset_offset_7() {
     let mut buf = vec![0u8; 256];
-    for i in 0..7 {
-        buf[i] = (i as u8 + 1) * 13;
+    for (i, slot) in buf.iter_mut().enumerate().take(7) {
+        *slot = (i as u8 + 1) * 13;
     }
     let dst_start = 7usize;
     let copy_len = 56usize;
@@ -774,8 +769,8 @@ fn memcpy_using_offset_offset_7() {
 fn memcpy_using_offset_offset_8_fast_path() {
     // offset >= 8 uses the simple non-overlapping copy path
     let mut buf = vec![0u8; 256];
-    for i in 0..8 {
-        buf[i] = (i as u8 + 1) * 17;
+    for (i, slot) in buf.iter_mut().enumerate().take(8) {
+        *slot = (i as u8 + 1) * 17;
     }
     let dst_start = 8usize;
     let copy_len = 32usize;
@@ -794,8 +789,8 @@ fn memcpy_using_offset_offset_8_fast_path() {
 #[test]
 fn memcpy_using_offset_offset_16_large() {
     let mut buf = vec![0u8; 512];
-    for i in 0..16 {
-        buf[i] = (i as u8) * 7;
+    for (i, slot) in buf.iter_mut().enumerate().take(16) {
+        *slot = (i as u8) * 7;
     }
     let dst_start = 16usize;
     let copy_len = 128usize;

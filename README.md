@@ -1,232 +1,171 @@
 # lz4r
 
-[![CI](https://github.com/jafreck/lz4r/actions/workflows/ci.yml/badge.svg)](https://github.com/jafreck/lz4r/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/jafreck/lz4r/branch/main/graph/badge.svg)](https://codecov.io/gh/jafreck/lz4r)
 [![Crates.io](https://img.shields.io/crates/v/lz4r.svg)](https://crates.io/crates/lz4r)
-[![docs.rs](https://img.shields.io/docsrs/lz4r)](https://docs.rs/lz4r)
-[![License: GPL-2.0](https://img.shields.io/badge/license-GPL--2.0-blue.svg)](LICENSE)
+[![docs.rs](https://docs.rs/lz4r/badge.svg)](https://docs.rs/lz4r)
+[![CI](https://github.com/jafreck/lz4r/actions/workflows/ci.yml/badge.svg)](https://github.com/jafreck/lz4r/actions/workflows/ci.yml)
+[![Release](https://github.com/jafreck/lz4r/actions/workflows/release.yml/badge.svg)](https://github.com/jafreck/lz4r/actions/workflows/release.yml)
+[![codecov](https://codecov.io/gh/jafreck/lz4r/branch/main/graph/badge.svg)](https://codecov.io/gh/jafreck/lz4r)
+[![LZ4: 1.10.0](https://img.shields.io/badge/LZ4-1.10.0-orange.svg)](https://github.com/lz4/lz4/releases/tag/v1.10.0)
+[![MSRV 1.85+](https://img.shields.io/badge/rustc-1.85+-orange.svg)](Cargo.toml)
+[![License: GPL-2.0-only](https://img.shields.io/badge/license-GPL--2.0--only-blue.svg)](LICENSE)
 
-Pure-Rust port of the [LZ4 compression library](https://github.com/lz4/lz4) (v1.10.0), providing the full LZ4 C API surface — block compression, high-compression mode, streaming frame format, and file I/O — with no C dependencies.
+A pure-Rust port of **[LZ4 1.10.0](https://github.com/lz4/lz4)** — providing the full LZ4 compression library (block, high-compression, streaming frame format, file I/O, and optional C-ABI staticlib) alongside a drop-in `lz4` CLI binary, with no C toolchain or system `liblz4` dependency.
 
-Compressed output is **bit-for-bit identical** to the reference C implementation across all compression modes and levels.
+- **Bit-for-bit C parity:** Produces byte-identical compressed output to reference C LZ4 1.10.0 across all compression modes (`lz4`, `lz4hc` levels 1–12) and frame configurations.
+- **Complete library surface:** Includes raw block (`compress_default`, `compress_fast`, `decompress_safe`, streaming `Lz4Stream`), high-compression (`hc`), streaming LZ4 Frame (`LZ4F` with checksums, dictionaries, and legacy streams), and `std::io::{Read, Write}` wrappers (`Lz4ReadFile`, `Lz4WriteFile`).
+- **Drop-in `lz4` CLI:** Ships the `lz4` command-line utility (with `unlz4`, `lz4cat`, and `lz4c` alias detection, benchmarking, frame listing, and optional `multithread` / `recursive` features).
+- **Optional C-ABI staticlib:** Enabling `--features c-abi` exports `LZ4_compress_default`, `LZ4_compress_fast`, `LZ4_decompress_safe`, and `LZ4_compress_HC` as `liblz4.a` for drop-in linking with C/C++ consumers such as `lzbench`.
 
----
+## Quickstart
 
-## Related Projects
+Requires Rust `>= 1.85` (2021 edition).
 
-| Project | Description |
-|---------|-------------|
-| [lz4/lz4](https://github.com/lz4/lz4) | Original C implementation — the upstream reference this crate ports |
-| [inikep/lzbench](https://github.com/inikep/lzbench) | In-memory benchmark harness used for apples-to-apples throughput comparison |
-| [jafreck/AAMF](https://github.com/jafreck/AAMF) | Automated Architecture Migration Framework — the AI-assisted toolchain that performed the primary migration work |
+### Library Usage
 
----
+Add `lz4r` to your project (note: the Cargo package is `lz4r` and the Rust library crate name is `lz4`):
 
-## Features
-
-- **Block API** — one-shot `compress_default`, `compress_fast`, `decompress_safe`, and partial decompression
-- **High-Compression (HC)** — `compress_hc` with configurable compression levels 1–12
-- **Frame API** — `LZ4F`-prefixed streaming compress/decompress with content checksums, dictionary support, and auto-flush
-- **File I/O** — `Lz4ReadFile` / `Lz4WriteFile` wrappers for `std::io::{Read, Write}`
-- **C ABI shim** — optional `c-abi` feature exports `LZ4_compress_default`, `LZ4_compress_fast`, `LZ4_decompress_safe`, and `LZ4_compress_HC` as a `staticlib` for drop-in use with C consumers (e.g. lzbench)
-- **Multi-threaded I/O** — optional `multithread` feature mirrors the `LZ4IO_MULTITHREAD` path from the C programs
-
----
-
-## Usage
-
-```toml
-[dependencies]
-lz4 = "1.10.0"
+```sh
+cargo add lz4r
 ```
-
-### Block compression
 
 ```rust
-use lz4::{compress_default, decompress_safe};
+use std::io::{Cursor, Read, Write};
+use lz4::block::{compress_bound, compress_default, decompress_safe};
+use lz4::file::{Lz4ReadFile, Lz4WriteFile};
+use lz4::frame::{ContentChecksum, FrameInfo, Preferences};
 
-let input = b"hello world hello world hello world";
-let bound = lz4::compress_bound(input.len() as i32) as usize;
-let mut compressed = vec![0u8; bound];
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let input = b"hello world hello world hello world";
 
-let compressed_size = compress_default(input, &mut compressed).unwrap();
-compressed.truncate(compressed_size as usize);
+    // 1. Raw LZ4 block compression & decompression
+    let mut compressed = vec![0u8; compress_bound(input.len() as i32) as usize];
+    let n = compress_default(input, &mut compressed).unwrap();
+    compressed.truncate(n);
 
-let mut output = vec![0u8; input.len()];
-let n = decompress_safe(&compressed, &mut output).unwrap();
-assert_eq!(&output[..n as usize], &input[..]);
+    let mut decoded = vec![0u8; input.len()];
+    let decoded_len = decompress_safe(&compressed, &mut decoded).unwrap();
+    assert_eq!(&decoded[..decoded_len], input);
+
+    // 2. Streaming LZ4 frame I/O (HC level 9 + content checksum)
+    let prefs = Preferences {
+        compression_level: 9,
+        frame_info: FrameInfo {
+            content_checksum_flag: ContentChecksum::Enabled,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let mut writer = Lz4WriteFile::open(Vec::new(), Some(&prefs))?;
+    writer.write_all(input)?;
+    let frame_bytes = writer.finish()?;
+
+    let mut reader = Lz4ReadFile::open(Cursor::new(&frame_bytes))?;
+    let mut roundtrip = Vec::new();
+    reader.read_to_end(&mut roundtrip)?;
+    assert_eq!(roundtrip, input);
+    Ok(())
+}
 ```
 
-### High-compression block
+See [docs.rs/lz4r](https://docs.rs/lz4r) and [`docs/api-reference.md`](docs/api-reference.md) for the full API reference.
 
-```rust
-use lz4::compress_hc;
+### CLI Usage
 
-let input = b"highly compressible text content …";
-let bound = lz4::compress_bound(input.len() as i32) as usize;
-let mut compressed = vec![0u8; bound];
+Install from crates.io or build the release binary from source:
 
-// Levels 1–12; 9 is a good balance of ratio vs speed
-let n = compress_hc(input, &mut compressed, 9).unwrap();
+```sh
+cargo install lz4r --locked --features multithread,recursive
+# or build from source:
+cargo build --release --locked --features multithread,recursive --bin lz4
 ```
 
-### Frame streaming
+Run `lz4` directly:
 
-```rust
-use lz4::frame::{Lz4FCompressContext, Lz4FDecompressContext, Preferences};
-
-let prefs = Preferences::default();
-let mut ctx = Lz4FCompressContext::new()?;
-// … write chunks via ctx.compress_update(…)
+```sh
+lz4 --version
+lz4 input.txt input.txt.lz4           # compress
+lz4 -d input.txt.lz4 restored.txt     # decompress
+lz4 -9 input.txt -c | lz4 -d          # high-compression streaming via stdio
+lz4 -l input.txt.lz4                  # inspect frame metadata
+lz4 -b1 -e9 input.txt                 # benchmark levels 1..9
 ```
 
----
+### Cargo Features
 
-## Building
+| Feature | Description |
+| --- | --- |
+| `multithread` | Multi-threaded frame compression pipeline (mirrors `LZ4IO_MULTITHREAD`) |
+| `recursive` | Recursive directory traversal in the CLI (mirrors `UTIL_ENABLE_RECURSIVE_SEARCH`) |
+| `realtime-priority` | Raises process priority during CLI benchmarking (`setpriority`) |
+| `c-abi` | Exports `LZ4_compress_default`, `LZ4_compress_fast`, `LZ4_decompress_safe`, and `LZ4_compress_HC` as a C-compatible `staticlib` (`liblz4.a`) |
 
-```bash
-# Debug build
-cargo build
+## Migration Provenance
 
-# Optimised release build
-cargo build --release
+`lz4r` was ported from upstream C [lz4/lz4](https://github.com/lz4/lz4) `v1.10.0` ([`ebb370ca8`](https://github.com/lz4/lz4/commit/ebb370ca83af193212df4dcbadcc5d87bc0de2f0)) using **[AAMF](https://github.com/jafreck/AAMF)** (Automated Architecture Migration Framework, powered by Claude Sonnet 4.6).
 
-# With multi-threaded I/O support
-cargo build --release --features multithread
+| Metric | Value |
+| --- | --- |
+| Upstream baseline | [lz4/lz4](https://github.com/lz4/lz4) `v1.10.0` (`ebb370ca8`) |
+| Rust codebase | 59 `.rs` files under `src/`, ~26.3k lines (library + CLI + C-ABI shim) |
+| Checksum substitution | Vendored `xxhash.c` replaced by `xxhash-rust` (bit-identical XXH32/XXH64) |
+| Verification | 2,642 passing tests (unit, integration, e2e, and doctests), 4 `cargo-fuzz` targets, and byte-identical C `lzbench` corpus verification |
 
-# As a C-compatible static library (for lzbench integration)
-RUSTFLAGS="-C panic=abort" cargo build --release --features c-abi
-# → target/release/liblz4.a
-```
-
----
-
-## Testing
-
-```bash
-cargo test
-```
-
-All 856 tests across 23 integration test suites and 2 doc-tests are expected to pass.
-
-```bash
-# Fuzz targets (requires cargo-fuzz + nightly)
-cargo +nightly fuzz run block_roundtrip
-cargo +nightly fuzz run frame_roundtrip
-cargo +nightly fuzz run decompress_block_arbitrary
-cargo +nightly fuzz run decompress_frame_arbitrary
-```
-
----
+See [`docs/migration-summary.md`](docs/migration-summary.md) and [`docs/decision-log.md`](docs/decision-log.md) for the complete module mapping and architectural decisions.
 
 ## Benchmarks
 
-### In-crate microbenchmarks (Criterion)
+Apples-to-apples throughput benchmarks use [inikep/lzbench](https://github.com/inikep/lzbench) (`v2.2.1`) to run both the reference C LZ4 implementation and `lz4r` through the **exact same timing loop**, eliminating harness differences.
 
-```bash
-cargo bench
+`liblz4.a` is built with `RUSTFLAGS="-C panic=abort" cargo build --release --features c-abi` and linked into `lzbench-rust` in place of `lz4.o` and `lz4hc.o`. Measured on an Apple M2 Max (12-core, 64 GB RAM, macOS arm64, Clang 17.0.0) across all 12 files of the Silesia corpus. Compressed output sizes are **100% byte-for-byte identical** across every file and every level.
+
+### Summary (Silesia Corpus — 120 Data Points)
+
+| Codec | Compress Δ vs C | Decompress Δ vs C |
+| --- | ---: | ---: |
+| `lz4` (fast, default) | −1% to −15% | +5% to −38% |
+| `lz4hc -1` | +1% to −4% | +12% to −21% |
+| `lz4hc -4` | −14% to −22% | +11% to −26% |
+| `lz4hc -8` | −13% to −21% | +10% to −24% |
+| `lz4hc -12` | −5% to −9% | +11% to −22% |
+
+Averaged across all 120 data points (5 codecs × 12 files × compress + decompress), `lz4r` is ~10% slower than C (`−9.9%` compress mean, `−9.7%` decompress mean).
+
+<details>
+<summary>Per-file <code>lz4</code> default throughput (MB/s) on Silesia</summary>
+
+| File | C compress | Rust compress | Δ | C decomp | Rust decomp | Δ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `webster` | 623 | 588 | −6% | 4,258 | 3,730 | −12% |
+| `mozilla` | 906 | 819 | −10% | 4,943 | 4,114 | −17% |
+| `mr` | 882 | 823 | −7% | 4,917 | 4,610 | −6% |
+| `dickens` | 554 | 515 | −7% | 4,050 | 4,258 | +5% |
+| `x-ray` | 2,718 | 2,339 | −14% | 18,083 | 14,872 | −18% |
+| `ooffice` | 838 | 751 | −10% | 4,465 | 3,620 | −19% |
+| `xml` | 1,131 | 1,119 | −1% | 5,240 | 4,251 | −19% |
+| `samba` | 872 | 857 | −2% | 5,185 | 4,594 | −11% |
+| `nci` | 1,440 | 1,413 | −2% | 7,051 | 5,550 | −21% |
+| `sao` | 948 | 810 | −15% | 6,988 | 4,310 | −38% |
+| `reymont` | 498 | 481 | −3% | 3,561 | 3,744 | +5% |
+| `osdb` | 864 | 810 | −6% | 4,792 | 3,794 | −21% |
+
+</details>
+
+See [`docs/benchmark-results.md`](docs/benchmark-results.md) for all five codec tables, byte-identity verification, and `lzbench` build steps. To run the in-crate Criterion microbenchmarks locally:
+
+```sh
+cargo bench --locked
 ```
-
-Results are written to `target/criterion/`. HTML reports are available at
-`target/criterion/report/index.html`.
-
-### Apples-to-apples: lzbench (Rust vs C)
-
-The definitive throughput comparison uses the [lzbench](https://github.com/inikep/lzbench)
-harness to run **both the C reference and this Rust port through the identical timing
-loop**, eliminating harness artefacts.
-
-#### Methodology
-
-`liblz4.a` is built with `--features c-abi` and linked into a patched lzbench binary
-(`lzbench-rust`) that replaces `lz4.o` / `lz4hc.o` with the Rust archive. The four
-C-ABI symbols (`LZ4_compress_default`, `LZ4_compress_fast`, `LZ4_decompress_safe`,
-`LZ4_compress_HC`) are exported as `#[no_mangle] pub unsafe extern "C"` shims that
-forward to the native Rust block and HC APIs.
-
-Environment: lzbench 2.2.1 | Clang 17 | Apple M2 Max (12-core, 64 GB) | Silesia corpus
-
-#### Compression throughput summary (MB/s) — `lz4` default
-
-| File | C | Rust | Δ |
-|------|--:|-----:|--:|
-| webster | 623 | 588 | −6% |
-| mozilla | 906 | 819 | −10% |
-| mr | 882 | 823 | −7% |
-| dickens | 554 | 515 | −7% |
-| x-ray | 2718 | 2339 | −14% |
-| ooffice | 838 | 751 | −10% |
-| xml | 1131 | 1119 | −1% |
-
-**Averaged across all 120 data points (5 codecs × 12 files × compress + decompress):
-Rust is ~10% slower than C.** Compress-only mean: -9.9%; decompress-only mean: -9.7%.
-
-> Full per-file tables for all five codec variants (`lz4`, `lz4hc -1/-4/-8/-12`),
-> correctness verification (byte-for-byte size identity across all 12 Silesia files),
-> and lzbench integration instructions are in
-> [docs/benchmark-results.md](docs/benchmark-results.md).
-
----
-
-## Migration Methodology
-
-This crate was ported from LZ4 v1.10.0 (≈13,000 lines across 11 C source / header
-files) using **[AAMF](https://github.com/jafreck/AAMF)** (Automated Architecture
-Migration Framework), an AI-assisted toolchain powered by Claude Sonnet 4.6.
-
-### Strategy
-
-Migration followed a **bottom-up, dependency-ordered** approach across 21 tasks in
-6 serial phases so that each module could be built and tested in isolation before
-any downstream consumer depended on it:
-
-```
-lz4.c (block) → xxhash (crate) → lz4hc.c → lz4frame.c → lz4file.c → lib.rs
-```
-
-### Source → target file map (abbreviated)
-
-| C source | Rust target |
-|----------|-------------|
-| `lz4.c` / `lz4.h` | `src/block/{types,compress,stream,decompress_core,decompress_api}.rs` |
-| `lz4hc.c` / `lz4hc.h` | `src/hc/{types,encode,lz4mid,search,compress_hc,dispatch,api}.rs` |
-| `lz4frame.c` / headers | `src/frame/{types,header,cdict,compress,decompress}.rs` |
-| `lz4file.c` / `lz4file.h` | `src/file.rs` |
-| `xxhash.c` / `xxhash.h` | `xxhash-rust` crate (intentional substitution) |
-| All public headers | `src/lib.rs` |
-
-### Key decisions
-
-- **`xxhash` replaced by crate** — `xxhash.c` (~1,000 lines of endianness / SIMD
-  `#ifdef` chains) was substituted with `xxhash-rust = "0.8"`, verified to produce
-  identical wire output.
-- **Large C files split into focused modules** — `lz4.c` (2,829 lines) and
-  `lz4hc.c` (2,192 lines) were decomposed into Rust modules of 150–400 lines each.
-- **`unsafe` confined to hot paths** — pointer arithmetic in the decompressor core
-  and C-ABI shims is kept in dedicated files; the rest of the API surface is safe.
-- **`malloc`/`free` → RAII** — all state objects become `Box<T>` with `Drop` impls;
-  no explicit memory management at call sites.
-
-> See [docs/migration-summary.md](docs/migration-summary.md) and
-> [docs/decision-log.md](docs/decision-log.md) for the complete record.
-
----
 
 ## Documentation
 
-| Document | Description |
-|----------|-------------|
-| [docs/architecture-guide.md](docs/architecture-guide.md) | Module structure, layer diagram, and design rationale |
-| [docs/api-reference.md](docs/api-reference.md) | Public API surface — functions, types, and error codes |
-| [docs/developer-guide.md](docs/developer-guide.md) | Build, test, lint, and contribution workflow |
-| [docs/benchmark-results.md](docs/benchmark-results.md) | Full lzbench Rust-vs-C throughput tables and methodology |
-| [docs/migration-summary.md](docs/migration-summary.md) | Source-to-target file map and pattern mapping reference |
-| [docs/decision-log.md](docs/decision-log.md) | Architectural decisions with rationale and rejected alternatives |
-| [docs/known-issues.md](docs/known-issues.md) | Known warnings, limitations, and open items |
-
----
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — local verification checks and pull request guidelines
+- [`docs/architecture-guide.md`](docs/architecture-guide.md) — module structure, layer diagram, and design rationale
+- [`docs/api-reference.md`](docs/api-reference.md) — public API surface, types, and error codes
+- [`docs/developer-guide.md`](docs/developer-guide.md) — build, test, fuzz, and development workflow
+- [`docs/benchmark-results.md`](docs/benchmark-results.md) — full `lzbench` Rust-vs-C throughput tables and methodology
+- [`docs/migration-summary.md`](docs/migration-summary.md) & [`docs/decision-log.md`](docs/decision-log.md) — migration provenance and architectural decisions
+- [`docs/known-issues.md`](docs/known-issues.md) — intentional feature differences from C LZ4
 
 ## License
 
-GPL-2.0-only — same as the [upstream LZ4 programs](https://github.com/lz4/lz4).
-The LZ4 library itself (which this crate ports) is BSD-2-Clause.
+Licensed under the **GNU General Public License v2.0 only** (`GPL-2.0-only`), matching the [upstream LZ4 CLI programs](https://github.com/lz4/lz4) (the upstream LZ4 library portions are `BSD-2-Clause`). See [LICENSE](LICENSE) for the full text and [NOTICE](NOTICE) for upstream LZ4 copyright attributions.

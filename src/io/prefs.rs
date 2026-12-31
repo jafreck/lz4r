@@ -330,7 +330,7 @@ impl Prefs {
     pub fn set_block_size(&mut self, block_size: usize) -> usize {
         const MIN_BLOCK_SIZE: usize = 32;
         const MAX_BLOCK_SIZE: usize = 4 * MB;
-        let block_size = block_size.max(MIN_BLOCK_SIZE).min(MAX_BLOCK_SIZE);
+        let block_size = block_size.clamp(MIN_BLOCK_SIZE, MAX_BLOCK_SIZE);
         self.block_size = block_size;
         // Count bit-pair positions to find the closest standard block-size ID.
         let mut bsid: u32 = 0;

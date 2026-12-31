@@ -17,7 +17,7 @@
 //! sequence consists of a literal run followed by a match (offset + length);
 //! bytes that cannot be matched are emitted as a final literal run.
 //!
-//! Capacity-exceeded conditions are signalled as [`Err(Lz4Error::OutputTooSmall)`]
+//! Capacity-exceeded conditions are signalled as `Err(`[`Lz4Error::OutputTooSmall`]`)`
 //! rather than returning 0, which makes error handling unambiguous at call sites.
 //!
 //! See the [LZ4 block format specification] for the authoritative description
@@ -97,7 +97,7 @@ pub fn compress_bound(input_size: i32) -> i32 {
 /// All pointers must be valid for their respective access sizes.  `cctx` must
 /// be exclusively accessed for the duration of the call.
 #[inline(always)]
-#[allow(unused_assignments)] // dead-store inits mirror C variable declarations; vars are set before first read
+#[allow(unused_assignments, clippy::too_many_arguments)] // dead-store inits mirror C variable declarations; vars are set before first read
 pub unsafe fn compress_generic_validated(
     cctx: *mut StreamStateInternal,
     source: *const u8,
@@ -120,7 +120,7 @@ pub unsafe fn compress_generic_validated(
     // `base` maps an absolute offset back to a source pointer:  source == base + startIndex
     let base: *const u8 = source.wrapping_sub(start_index as usize);
 
-    let dict_ctx = cctx_ref.dict_ctx as *const StreamStateInternal;
+    let dict_ctx = cctx_ref.dict_ctx;
     let dictionary: *const u8 =
         if dict_directive == DictDirective::UsingDictCtx && !dict_ctx.is_null() {
             (*dict_ctx).dictionary
@@ -688,6 +688,7 @@ pub unsafe fn compress_generic_validated(
 /// # Safety
 /// See `compress_generic_validated`.
 #[inline(always)]
+#[allow(clippy::too_many_arguments)]
 pub unsafe fn compress_generic(
     cctx: *mut StreamStateInternal,
     src: *const u8,
@@ -759,9 +760,7 @@ pub unsafe fn compress_fast_ext_state(
     // Re-initialize state (equivalent to LZ4_initStream)
     *state = StreamStateInternal::new();
 
-    let acceleration = acceleration
-        .max(LZ4_ACCELERATION_DEFAULT)
-        .min(LZ4_ACCELERATION_MAX);
+    let acceleration = acceleration.clamp(LZ4_ACCELERATION_DEFAULT, LZ4_ACCELERATION_MAX);
 
     if dst_capacity >= compress_bound(src_len) {
         // Unlimited output: select table type based on input size
@@ -847,9 +846,7 @@ pub unsafe fn compress_fast_ext_state_fast_reset(
     dst_capacity: i32,
     acceleration: i32,
 ) -> Result<usize, Lz4Error> {
-    let acceleration = acceleration
-        .max(LZ4_ACCELERATION_DEFAULT)
-        .min(LZ4_ACCELERATION_MAX);
+    let acceleration = acceleration.clamp(LZ4_ACCELERATION_DEFAULT, LZ4_ACCELERATION_MAX);
 
     if dst_capacity >= compress_bound(src_len) {
         if (src_len as usize) < LZ4_64KLIMIT {

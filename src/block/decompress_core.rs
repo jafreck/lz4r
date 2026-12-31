@@ -443,7 +443,7 @@ pub unsafe fn decompress_generic(
         }
 
         // ── External-dictionary match (C: lines 2358-2384) ────────────────────
-        if dict == DictDirective::UsingExtDict && (match_ptr as *const u8) < low_prefix {
+        if dict == DictDirective::UsingExtDict && match_ptr < low_prefix {
             // The reference is before the current output prefix → it lives in the
             // external dictionary.
             debug_assert!(!dict_end.is_null());

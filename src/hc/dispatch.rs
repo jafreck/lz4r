@@ -123,6 +123,7 @@ pub unsafe fn set_external_dict(ctx: &mut HcCCtxInternal, new_block: *const u8) 
 /// - `dst` must be writable for `dst_capacity` bytes.
 /// - `ctx` must be a valid, exclusively-accessible context.
 #[inline(always)]
+#[allow(clippy::too_many_arguments)]
 pub unsafe fn compress_generic_internal(
     ctx: &mut HcCCtxInternal,
     src: *const u8,

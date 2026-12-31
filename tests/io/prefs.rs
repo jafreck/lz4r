@@ -138,7 +138,7 @@ fn block_mode_equality() {
 fn block_mode_copy_clone() {
     let a = BlockMode::Independent;
     let b = a;
-    let c = a.clone();
+    let c = a;
     assert_eq!(b, BlockMode::Independent);
     assert_eq!(c, BlockMode::Independent);
 }

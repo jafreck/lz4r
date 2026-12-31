@@ -30,7 +30,7 @@ fn op_mode_copy_clone() {
     // OpMode must implement Copy and Clone (used across call boundaries in lz4cli.c).
     let a = OpMode::Compress;
     let b = a; // Copy
-    let c = a.clone(); // Clone
+    let c = a; // Clone
     assert_eq!(a, b);
     assert_eq!(a, c);
 }

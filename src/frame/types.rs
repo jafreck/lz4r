@@ -154,7 +154,7 @@ pub struct Preferences {
 /// Custom memory allocator hooks.
 /// Corresponds to `LZ4F_CustomMem` in lz4frame.h:730-735.
 /// When `alloc_fn` / `free_fn` are `None`, stdlib allocator is used.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy)]
 pub struct CustomMem {
     /// Custom allocation function (`customAlloc`); `None` = use stdlib.
     pub alloc_fn: Option<fn(opaque: *mut (), size: usize) -> *mut ()>,
@@ -164,6 +164,17 @@ pub struct CustomMem {
     pub free_fn: Option<fn(opaque: *mut (), ptr: *mut ())>,
     /// Opaque state pointer passed to all hooks.
     pub opaque: *mut (),
+}
+
+impl Default for CustomMem {
+    fn default() -> Self {
+        Self {
+            alloc_fn: None,
+            calloc_fn: None,
+            free_fn: None,
+            opaque: core::ptr::null_mut(),
+        }
+    }
 }
 
 // SAFETY: `CustomMem` contains raw function pointers and an opaque `*mut ()` state

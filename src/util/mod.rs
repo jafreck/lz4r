@@ -3,9 +3,9 @@
 //! Submodules:
 //! - [`cores`]       — CPU core counting via [`std::thread::available_parallelism`]
 //! - [`file_status`] — file-type queries (`is_reg_file`, `is_directory`, `is_reg_fd`)
-//!                     and metadata mutation (`set_file_stat`)
+//!   and metadata mutation (`set_file_stat`)
 //! - [`file_size`]   — file size queries (`get_file_size`, `get_open_file_size`,
-//!                     `get_total_file_size`)
+//!   `get_total_file_size`)
 //! - [`file_list`]   — recursive directory expansion into a flat `Vec<PathBuf>`
 //!
 //! The most commonly needed symbols are re-exported at the `util` module level.
