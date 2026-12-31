@@ -96,6 +96,7 @@ pub enum DictSearchMode {
 ///
 /// # Safety
 /// All pointers must be valid for their respective read accesses.
+#[allow(clippy::too_many_arguments)]
 pub unsafe fn hc_search_ext_dict(
     ip: *const u8,
     ip_index: u32,

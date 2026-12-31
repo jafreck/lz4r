@@ -201,10 +201,7 @@ impl Write for FailingWriter {
         }
 
         // Fail all subsequent writes
-        Err(std::io::Error::new(
-            std::io::ErrorKind::Other,
-            "intentional write failure",
-        ))
+        Err(std::io::Error::other("intentional write failure"))
     }
 
     fn flush(&mut self) -> std::io::Result<()> {

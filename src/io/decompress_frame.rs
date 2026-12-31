@@ -19,7 +19,7 @@
 //!   `&mut impl Write` signature.
 //!
 //! * **Dictionary decompression** — When `resources.dict_buffer` is `Some`,
-//!   [`decompress_lz4f_st_dict`] is used.  Each [`lz4f_decompress_using_dict`]
+//!   `decompress_lz4f_st_dict` is used.  Each [`lz4f_decompress_using_dict`]
 //!   call receives the full dictionary so the decoder can resolve
 //!   cross-dictionary backreferences.
 //!
@@ -28,7 +28,7 @@
 //!   invoke [`crate::io::sparse`] directly.
 //!
 //! * **Checksum validation** — Frame and block checksums are verified by
-//!   default.  Pass [`DecompressOptions`] with `skip_checksums = true` to opt
+//!   default.  Pass [`DecompressOptions`](crate::frame::DecompressOptions) with `skip_checksums = true` to opt
 //!   out (e.g. in latency-sensitive test paths).
 //!
 //! * **Errors** — All failure modes — I/O errors, invalid frames, checksum
@@ -93,14 +93,10 @@ pub fn decompress_lz4f(
         return decompress_lz4f_st_dict(src, dst, prefs, &dict);
     }
 
-    // Both branches invoke the same ST implementation. True pipelining for
-    // nb_workers > 1 is not implemented because `dst: &mut impl Write` is not
-    // `Send`. The output is byte-for-byte identical regardless of worker count.
-    if prefs.nb_workers > 1 {
-        decompress_lz4f_st(src, dst, prefs)
-    } else {
-        decompress_lz4f_st(src, dst, prefs)
-    }
+    // True pipelining for nb_workers > 1 is not implemented because
+    // `dst: &mut impl Write` is not `Send`. The single-threaded path produces
+    // byte-for-byte identical output regardless of worker count.
+    decompress_lz4f_st(src, dst, prefs)
 }
 
 // Feeds `input` to the frame decompressor in a loop until the entire slice
@@ -372,8 +368,10 @@ mod tests {
 
         let mut compressed_body = &compressed[4..];
 
-        let mut prefs = Prefs::default();
-        prefs.test_mode = true;
+        let prefs = Prefs {
+            test_mode: true,
+            ..Default::default()
+        };
 
         let mut res = DecompressResources::new(&prefs).unwrap();
         let mut output = Vec::new();
@@ -434,7 +432,7 @@ mod tests {
     fn corrupt_input_returns_error() {
         // 4 bytes of magic already consumed; feed garbage as the frame body.
         let garbage: &[u8] = b"\x00\x01\x02\x03\xFF\xFE\xFD";
-        let mut src = &garbage[..];
+        let mut src = garbage;
 
         let prefs = Prefs::default();
         let mut res = DecompressResources::new(&prefs).unwrap();

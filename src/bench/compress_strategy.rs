@@ -16,7 +16,7 @@
 //!
 //! Use [`build_compression_parameters`] (no dict) or
 //! [`build_compression_parameters_with_dict`] (with dict) to obtain a boxed
-//! strategy.  The threshold [`LZ4HC_CLEVEL_MIN`]` = 2` determines whether the
+//! strategy.  The threshold [`crate::hc::LZ4HC_CLEVEL_MIN`]` = 2` determines whether the
 //! fast or HC path is selected.
 
 use std::io;
@@ -97,7 +97,7 @@ impl CompressionStrategy for NoStreamFast {
 /// Stateless high-compression (HC) compression with no dictionary.
 ///
 /// Each block is compressed independently using the HC search algorithm.
-/// Intended for levels ≥ [`LZ4HC_CLEVEL_MIN`].
+/// Intended for levels ≥ [`crate::hc::LZ4HC_CLEVEL_MIN`].
 pub struct NoStreamHC {
     c_level: i32,
 }

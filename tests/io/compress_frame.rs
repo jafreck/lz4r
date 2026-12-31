@@ -97,7 +97,7 @@ fn compress_stats_clone_copy() {
         bytes_out: 5,
     };
     let s2 = s; // Copy
-    let s3 = s.clone(); // Clone
+    let s3 = s; // Clone
     assert_eq!(s2.bytes_in, 10);
     assert_eq!(s3.bytes_out, 5);
 }

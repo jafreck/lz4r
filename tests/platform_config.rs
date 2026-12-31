@@ -44,12 +44,12 @@ fn blocksizeid_default_is_7() {
 #[test]
 fn nb_workers_default_within_max() {
     // NB_WORKERS_DEFAULT must be ≤ NB_WORKERS_MAX (basic sanity).
-    assert!(
-        config::NB_WORKERS_DEFAULT <= config::NB_WORKERS_MAX,
-        "NB_WORKERS_DEFAULT ({}) must not exceed NB_WORKERS_MAX ({})",
-        config::NB_WORKERS_DEFAULT,
-        config::NB_WORKERS_MAX
-    );
+    const {
+        assert!(
+            config::NB_WORKERS_DEFAULT <= config::NB_WORKERS_MAX,
+            "NB_WORKERS_DEFAULT must not exceed NB_WORKERS_MAX"
+        );
+    }
 }
 
 #[test]
@@ -66,10 +66,12 @@ fn blocksizeid_default_in_valid_range() {
 #[test]
 fn clevel_default_is_positive() {
     // Compression level must be positive (level 0 is uncompressed pass-through in lz4io).
-    assert!(
-        config::CLEVEL_DEFAULT > 0,
-        "CLEVEL_DEFAULT must be positive"
-    );
+    const {
+        assert!(
+            config::CLEVEL_DEFAULT > 0,
+            "CLEVEL_DEFAULT must be positive"
+        );
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -88,16 +90,20 @@ fn multithread_disabled_without_feature() {
     // LZ4IO_MULTITHREAD defaults to 0 on non-Windows C builds.
     // The Rust migration defaults this feature to off.
     #[cfg(not(feature = "multithread"))]
-    assert!(
-        !config::MULTITHREAD,
-        "MULTITHREAD should be false when feature is not enabled"
-    );
+    const {
+        assert!(
+            !config::MULTITHREAD,
+            "MULTITHREAD should be false when feature is not enabled"
+        );
+    }
 
     #[cfg(feature = "multithread")]
-    assert!(
-        config::MULTITHREAD,
-        "MULTITHREAD should be true when feature is enabled"
-    );
+    const {
+        assert!(
+            config::MULTITHREAD,
+            "MULTITHREAD should be true when feature is enabled"
+        );
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -111,17 +117,21 @@ fn has_sparse_files_set_on_unix() {
     // sparse files natively. On Windows an explicit IOCTL would be needed.
     // This test runs on the current platform; it passes on any Unix target.
     #[cfg(unix)]
-    assert!(
-        cfg!(has_sparse_files),
-        "has_sparse_files must be set on Unix targets (build.rs parity with platform.h)"
-    );
+    const {
+        assert!(
+            cfg!(has_sparse_files),
+            "has_sparse_files must be set on Unix targets (build.rs parity with platform.h)"
+        );
+    }
 
     // On Windows, has_sparse_files should NOT be emitted by build.rs.
     #[cfg(windows)]
-    assert!(
-        !cfg!(has_sparse_files),
-        "has_sparse_files must NOT be set on Windows (platform.h SET_SPARSE_FILE_MODE uses IOCTL)"
-    );
+    const {
+        assert!(
+            !cfg!(has_sparse_files),
+            "has_sparse_files must NOT be set on Windows (platform.h SET_SPARSE_FILE_MODE uses IOCTL)"
+        );
+    }
 }
 
 #[test]

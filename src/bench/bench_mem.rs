@@ -96,15 +96,16 @@ pub struct BenchResult {
 /// - `display_name`   — label printed in the progress line (≤17 chars displayed).
 /// - `config`         — runtime benchmark parameters.
 /// - `c_level`        — compression level (for display only; `strategy` was
-///                      already constructed from this level by the caller).
+///   already constructed from this level by the caller).
 /// - `strategy`       — mutable compression strategy (owns any stream state).
 /// - `decompressor`   — frame decompressor used in `decode_only` mode.
 /// - `dict`           — optional dictionary bytes; empty slice means no dict.
 /// - `file_sizes`     — per-file byte counts within `src`.  An empty slice
-///                      means treat the entire `src` as a single file.
+///   means treat the entire `src` as a single file.
 ///
 /// # Returns
 /// `Ok(BenchResult)` on success, or `Err` if compression or checksum verification fails.
+#[allow(clippy::too_many_arguments)]
 pub fn bench_mem(
     src: &[u8],
     display_name: &str,

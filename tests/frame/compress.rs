@@ -1388,10 +1388,7 @@ fn linked_blocks_non_stable_src_dict_save() {
     let mut all_data = Vec::new();
     for i in 0..5 {
         let block: Vec<u8> = (0..14_000).map(|j| ((i * 1000 + j) % 251) as u8).collect();
-        let opts = CompressOptions {
-            stable_src: false,
-            ..Default::default()
-        };
+        let opts = CompressOptions { stable_src: false };
         let blk =
             lz4f_compress_update(&mut cctx, &mut dst[written..], &block, Some(&opts)).unwrap();
         written += blk;

@@ -110,7 +110,7 @@ impl FrameInfo {
 
 /// Accumulated metadata about all frames in a single compressed file.
 ///
-/// Populated by [`get_compressed_file_info`] as it walks the frame stream,
+/// Populated by `get_compressed_file_info` as it walks the frame stream,
 /// then consumed by [`display_compressed_files_info`] to format the table row.
 pub struct CompressedFileInfo {
     /// Display name (basename of the file path).

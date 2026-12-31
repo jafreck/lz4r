@@ -8,7 +8,7 @@
 //!    via [`rayon`], keeping peak memory proportional to
 //!    `nb_workers × CHUNK_SIZE` rather than the full file size.
 //! 3. Compressed chunks are written to the output file in their original
-//!    order, enforced by [`WriteRegister`].
+//!    order, enforced by `WriteRegister`.
 //!
 //! **Linked-block mode**: when `BlockMode::Linked` is active, the last
 //! 64 KB of each chunk is extracted before the batch is dispatched so that
@@ -579,8 +579,10 @@ mod tests {
         let original = b"Hello MT compression round-trip test!".repeat(100);
         std::fs::write(&src, &original).unwrap();
 
-        let mut prefs = Prefs::default();
-        prefs.nb_workers = 2;
+        let prefs = Prefs {
+            nb_workers: 2,
+            ..Default::default()
+        };
         let mut ress = CompressResources::new(&prefs).expect("resources");
 
         let mut in_size = 0u64;
@@ -610,8 +612,10 @@ mod tests {
         let pattern: Vec<u8> = (0u8..=255).cycle().take(5 * MB).collect();
         std::fs::write(&src, &pattern).unwrap();
 
-        let mut prefs = Prefs::default();
-        prefs.nb_workers = 2;
+        let prefs = Prefs {
+            nb_workers: 2,
+            ..Default::default()
+        };
         let mut ress = CompressResources::new(&prefs).expect("resources");
 
         let mut in_size = 0u64;

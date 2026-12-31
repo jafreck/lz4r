@@ -77,13 +77,13 @@ pub struct ParsedArgs {
     /// When `true`, a --version / --help flag was processed; the caller should
     /// exit 0 without performing any I/O operation.
     pub exit_early: bool,
-    /// Program name (argv[0] basename), used by help functions.
+    /// Program name (`argv[0]` basename), used by help functions.
     pub exe_name: String,
 }
 
 // ── Public API ─────────────────────────────────────────────────────────────────
 
-/// Parse `std::env::args()` (skipping argv[0]) using `init` as the starting state.
+/// Parse `std::env::args()` (skipping `argv[0]`) using `init` as the starting state.
 ///
 /// Delegates to [`parse_args_from`] after collecting `argv` into a `Vec<String>`.
 pub fn parse_args(init: CliInit) -> anyhow::Result<ParsedArgs> {
@@ -94,7 +94,7 @@ pub fn parse_args(init: CliInit) -> anyhow::Result<ParsedArgs> {
 
 /// Parse an explicit argument list using `init` as the starting state.
 ///
-/// `exe_name` is argv[0] (used for help text). `argv` is argv[1..].
+/// `exe_name` is `argv[0]` (used for help text). `argv` is `argv[1..]`.
 /// This variant is callable from tests without touching `std::env`.
 pub fn parse_args_from(
     init: CliInit,

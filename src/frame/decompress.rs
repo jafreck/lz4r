@@ -943,6 +943,7 @@ pub fn lz4f_decompress(
 /// `LZ4F_BLOCKUNCOMPRESSED_FLAG`).  `src_pos`, `next_hint`, and `do_another`
 /// are updated in place to control the outer state-machine loop in
 /// [`lz4f_decompress`].
+#[allow(clippy::too_many_arguments)]
 fn process_block_header(
     dctx: &mut Lz4FDCtx,
     bh: [u8; BH_SIZE],

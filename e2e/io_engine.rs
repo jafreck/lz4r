@@ -115,7 +115,7 @@ fn test_compress_high_level() {
     let out = dir.path().join("repetitive_out.bin");
 
     // 32 KB of highly repetitive data — ideal for compression.
-    let original: Vec<u8> = std::iter::repeat(b'A').take(32 * 1024).collect();
+    let original: Vec<u8> = std::iter::repeat_n(b'A', 32 * 1024).collect();
     fs::write(&src, &original).unwrap();
 
     let prefs = silent_prefs();

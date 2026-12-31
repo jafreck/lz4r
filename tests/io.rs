@@ -1,3 +1,5 @@
+#![allow(clippy::field_reassign_with_default)]
+
 #[path = "io/api.rs"]
 mod api;
 #[path = "io/compress_frame.rs"]

@@ -42,7 +42,7 @@ fn setup_input(content: &[u8]) -> (TempDir, PathBuf) {
 }
 
 /// Compress `input` with the binary and return the `.lz4` output path.
-fn compress_file(input: &PathBuf) -> PathBuf {
+fn compress_file(input: &std::path::Path) -> PathBuf {
     let output = input.with_extension("txt.lz4");
     let status = Command::new(lz4_bin())
         .args(["-f", input.to_str().unwrap(), output.to_str().unwrap()])

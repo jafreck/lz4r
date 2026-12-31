@@ -2,15 +2,24 @@
 name = "lz4r"
 version = "1.10.0"
 edition = "2021"
-description = "LZ4 CLI programs — Rust port of lz4-1.10.0/programs"
+rust-version = "1.85"
+description = "Pure-Rust port of LZ4 1.10.0 — block, HC, frame, and file I/O library plus drop-in lz4 CLI."
 license = "GPL-2.0-only"
-repository = "https://github.com/jafreck/Lz4r"
-homepage = "https://github.com/jafreck/Lz4r"
+repository = "https://github.com/jafreck/lz4r"
 documentation = "https://docs.rs/lz4r"
 readme = "README.md"
-keywords = ["lz4", "compression", "decompression", "codec"]
-categories = ["compression", "encoding"]
-exclude = ["migration/", "fuzz/", "docs/", "scripts/"]
+keywords = ["lz4", "compression", "decompression", "codec", "cli"]
+categories = ["compression", "encoding", "command-line-utilities"]
+exclude = [
+    "/.github/",
+    "/.gitignore",
+    "/codecov.yml",
+    "/deny.toml",
+    "/docs/",
+    "/fuzz/",
+    "/scripts/",
+    "/e2e/suite_06_README.md",
+]
 
 [[bin]]
 name = "lz4"
@@ -24,7 +33,7 @@ crate-type = ["rlib", "staticlib"]   # rlib = existing Rust usage; staticlib = C
 [features]
 # Enable multi-threaded compression (corresponds to LZ4IO_MULTITHREAD in lz4conf.h).
 # On Windows the C source enables this by default; in Rust it is opt-in via feature flag.
-multithread = []
+multithread = ["dep:num_cpus"]
 # Enable recursive directory traversal (corresponds to UTIL_ENABLE_RECURSIVE_SEARCH in lz4cli.c).
 recursive = []
 # Attempt to raise process scheduling priority via setpriority() during benchmarking.
@@ -39,11 +48,9 @@ c-abi = []
 libc = "0.2"
 rayon = "1"
 walkdir = "2"
-filetime = "0.2"
 nix = { version = "0.31", features = ["fs", "process", "resource", "user"] }
-clap = { version = "4", features = ["derive"] }
 crossbeam-channel = "0.5"
-num_cpus = "1"
+num_cpus = { version = "1", optional = true }
 anyhow = "1"
 xxhash-rust = { version = "0.8", features = ["xxh32", "xxh64"] }
 

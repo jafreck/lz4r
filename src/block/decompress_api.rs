@@ -116,8 +116,8 @@ pub fn decompress_safe(src: &[u8], dst: &mut [u8]) -> Result<usize, DecompressEr
             dst.len(),
             false, // decode_full_block
             DictDirective::NoDict,
-            dst.as_ptr() as *const u8, // low_prefix = start of dst
-            ptr::null(),               // no external dictionary
+            dst.as_ptr(), // low_prefix = start of dst
+            ptr::null(),  // no external dictionary
             0,
         )
     }
@@ -150,7 +150,7 @@ pub fn decompress_safe_partial(
             output_size,
             true, // partial_decode
             DictDirective::NoDict,
-            dst.as_ptr() as *const u8,
+            dst.as_ptr(),
             ptr::null(),
             0,
         )

@@ -253,7 +253,7 @@ mod tests {
             // All bytes are zero → should be accumulated as skips, not written.
             assert_eq!(skips, 64);
             // File should have no content yet (no seek+write issued).
-            let pos = f.seek(SeekFrom::Current(0)).unwrap();
+            let pos = f.stream_position().unwrap();
             assert_eq!(pos, 0);
         }
 
@@ -268,7 +268,7 @@ mod tests {
             assert_eq!(skips, 0, "non-zero data should have flushed pending skips");
             // File should be WORD + 8 bytes in logical size but have
             // `WORD` bytes of hole at the start.
-            let logical_pos = f.seek(SeekFrom::Current(0)).unwrap();
+            let logical_pos = f.stream_position().unwrap();
             assert_eq!(logical_pos as usize, WORD + 8);
         }
 
