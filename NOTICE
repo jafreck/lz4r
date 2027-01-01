@@ -1,0 +1,29 @@
+lz4r
+Copyright (c) 2026 Jacob Freck and contributors
+
+This crate is a pure-Rust port of LZ4 v1.10.0 (library and CLI programs) and is
+licensed under the GNU General Public License v2.0 only (GPL-2.0-only),
+matching upstream LZ4's `programs/` licensing. See the LICENSE file for the full
+license text.
+
+================================================================================
+Upstream LZ4 Attribution
+================================================================================
+
+lz4r is derived from upstream C LZ4 v1.10.0
+(https://github.com/lz4/lz4/releases/tag/v1.10.0, commit
+ebb370ca83af193212df4dcbadcc5d87bc0de2f0):
+
+  LZ4 Library (`lib/`):
+    Copyright (c) 2011-2024, Yann Collet
+    Licensed under the 2-Clause BSD License (BSD-2-Clause).
+
+  LZ4 Command-Line Programs (`programs/`):
+    Copyright (c) 2011-2024, Yann Collet and contributors
+    Licensed under the GNU General Public License v2.0 (GPL-2.0).
+
+Redistribution and use in source and binary forms, with or without modification,
+of the LZ4 library portions are permitted under the terms of the 2-Clause BSD
+License as preserved in upstream https://github.com/lz4/lz4/blob/v1.10.0/lib/LICENSE.
+Because this crate bundles both the library and the ported CLI programs in a
+single distribution, the combined crate is distributed under GPL-2.0-only.

@@ -1,24 +1,26 @@
 version: 2
 updates:
-  # Keep Cargo dependencies up to date
-  - package-ecosystem: cargo
-    directory: /
+  - package-ecosystem: "cargo"
+    directory: "/"
     schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "deps(cargo)"
     groups:
-      dev-dependencies:
-        dependency-type: development
-    ignore:
-      # Major version bumps require manual attention
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
+      rust-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
 
-  # Keep GitHub Actions up to date
-  - package-ecosystem: github-actions
-    directory: /
+  - package-ecosystem: "github-actions"
+    directory: "/"
     schedule:
-      interval: weekly
-      day: monday
+      interval: "weekly"
     open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci(deps)"
+    ignore:
+      # dtolnay/rust-toolchain@1.85 intentionally pins the crate MSRV;
+      # Dependabot otherwise tries to bump it to future placeholder branches.
+      - dependency-name: "dtolnay/rust-toolchain"
