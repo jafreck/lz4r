@@ -50,7 +50,7 @@ c-abi = []
 [dependencies]
 libc = "0.2"
 rayon = "1"
-walkdir = "2"
+walkdir = "3"
 nix = { version = "0.31", features = ["fs", "process", "resource", "user"] }
 crossbeam-channel = "0.5"
 num_cpus = { version = "1", optional = true }
