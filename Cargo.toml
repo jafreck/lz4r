@@ -1,6 +1,6 @@
 [package]
 name = "lz4r"
-version = "1.10.0"
+version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"
 description = "Pure-Rust port of LZ4 1.10.0 — block, HC, frame, and file I/O library plus drop-in lz4 CLI."
@@ -20,6 +20,9 @@ exclude = [
     "/scripts/",
     "/e2e/suite_06_README.md",
 ]
+
+[package.metadata.lz4]
+upstream-version = "1.10.0"
 
 [[bin]]
 name = "lz4"

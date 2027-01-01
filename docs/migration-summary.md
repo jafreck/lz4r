@@ -153,23 +153,22 @@ All behavioral differences are intentional:
 
 6. **xxhash**: The vendored `xxhash.c`/`xxhash.h` is replaced by the `xxhash-rust` crate. The wire format is identical; the implementation is different.
 
-7. **Build warnings**: 16 build warnings remain (all `unused_assignments`, `unused_labels`, `dead_code`) from literal C→Rust translation. These do not affect correctness.
+7. **Zero warnings**: The initial literal C→Rust translation left 16 low-severity warnings; all compiler, Clippy (`-D warnings`), and Rustdoc (`-D warnings`) warnings have since been resolved.
 
 ---
 
 ## Migration Statistics
 
+The initial library migration (`lib/`) produced 20 source files (~8,000 lines) and 856 tests; the repository was subsequently expanded to include the full LZ4 `programs/` CLI port (`cli`, `io`, `bench`, `util`, `threadpool`, `lorem`, `timefn`, `abi`), bringing the crate to its current totals:
+
 | Metric | Value |
 |--------|-------|
-| Source files | 11 |
-| Target source files | 20 (src/) |
-| Migration tasks | 21 |
-| Integration tests | 856/856 passing |
-| Test suites | 23 integration + 2 doc-tests |
-| Compilation errors | 0 |
-| Build warnings | 16 (low severity) |
+| Upstream baseline | LZ4 `v1.10.0` (`ebb370ca8`) |
+| Rust source files (`src/`) | 59 (library + CLI + C-ABI shim) |
+| Lines of Rust (`src/`) | ~26,300 |
+| Tests passing | 2,642 across unit, integration, e2e, and doctest suites |
+| Compiler / Clippy / Rustdoc warnings | 0 (`-D warnings`) |
 | Stubs / TODOs | 0 |
-| Lines of Rust (approx.) | ~8,000 |
 
 ---
 
@@ -177,12 +176,13 @@ All behavioral differences are intentional:
 
 | Check | Result |
 |-------|--------|
-| `cargo check` | ✅ Pass (0 errors) |
-| `cargo build` | ✅ Pass (0 errors, 16 warnings) |
-| `cargo test` | ✅ Pass (856/856) |
-| Cross-module imports | ✅ All resolve |
-| Version match | ✅ `1.10.0` |
-| License match | ✅ `BSD-2-Clause` |
+| `cargo fmt --all --check` | ✅ Pass |
+| `cargo clippy --all-targets --all-features --locked -- -D warnings` | ✅ Pass (0 warnings) |
+| `cargo test --all-features --locked` | ✅ Pass (2,642 passed, 0 failed) |
+| `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features --locked` | ✅ Pass (0 warnings) |
+| `cargo package --locked` | ✅ Pass |
+| Crate Version | `0.1.0` (independent SemVer; tracks upstream LZ4 `1.10.0`) |
+| License | `GPL-2.0-only` (combined library + CLI programs; see `NOTICE`) |
 
 ---
 

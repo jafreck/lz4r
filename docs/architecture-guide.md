@@ -1,28 +1,29 @@
-# Architecture Guide: lz4-rust
+# Architecture Guide: lz4r
 
-**Migration**: lz4-to-rust  
-**Source**: LZ4 v1.10.0 (C)  
-**Target**: Rust (stable, edition 2021)  
-**Date**: 2026-02-22  
-**Version**: 1.10.0
+**Source**: LZ4 v1.10.0 (C)
+**Target**: Rust (MSRV 1.85, edition 2021)
+**Crate Version**: 0.1.0 (tracks upstream LZ4 `1.10.0`)
 
 ---
 
 ## Overview
 
-`lz4-rust` is a pure-Rust port of the LZ4 v1.10.0 compression library, preserving the full public API surface of the original C library. It provides four compression modes — fast block, high-compression block, streaming frame format, and file I/O — delivered as a single Cargo crate (`lz4`, crate-type `["cdylib", "rlib"]`).
+`lz4r` is a pure-Rust port of the LZ4 v1.10.0 compression library and CLI programs, preserving the full public API surface of the reference C implementation. It provides four compression modes — fast block, high-compression block, streaming frame format, and file I/O — plus the `lz4` command-line utility and an optional C-ABI static library (`--features c-abi`), delivered as a single Cargo package (`lz4r`, library/binary name `lz4`, crate-type `["rlib", "staticlib"]`).
 
-The only external dependency is the `xxhash-rust` crate, which replaces the vendored `xxhash.c`/`xxhash.h` from the C source tree.
+The core codec replaces the vendored `xxhash.c`/`xxhash.h` with `xxhash-rust`, while the CLI and multi-threaded I/O layers use standard Rust ecosystem crates (`rayon`, `crossbeam-channel`, `walkdir`, `nix`, `anyhow`).
 
 ---
 
 ## Crate Structure
 
 ```
-lz4-rust/
+lz4r/
 ├── Cargo.toml
+├── build.rs                # Platform sparse-file detection
 └── src/
     ├── lib.rs              # Public re-exports and top-level API
+    ├── main.rs             # `lz4` CLI binary entry point
+    ├── abi.rs              # Optional C-ABI exports (--features c-abi)
     ├── block/
     │   ├── mod.rs          # Module declaration + re-exports
     │   ├── types.rs        # Constants, type aliases, memory helpers, hash tables
@@ -47,6 +48,14 @@ lz4-rust/
     │   ├── compress.rs     # Frame compression API
     │   └── decompress.rs   # Frame decompression state machine
     ├── file.rs             # Lz4ReadFile<R> / Lz4WriteFile<W>
+    ├── io/                 # File-level frame/legacy/MT compression & decompression
+    ├── cli/                # Argument parsing, alias detection (`unlz4`/`lz4cat`/`lz4c`), help
+    ├── bench/              # In-binary throughput benchmarking subsystem
+    ├── util/               # File metadata, sizing, CPU core count, recursive traversal
+    ├── threadpool.rs       # Fixed-size thread pool
+    ├── lorem.rs            # Deterministic synthetic corpus generator
+    ├── timefn.rs           # High-resolution monotonic clock
+    ├── config.rs           # Compile-time configuration constants
     └── xxhash.rs           # Thin re-export wrapper for xxhash-rust crate
 ```
 

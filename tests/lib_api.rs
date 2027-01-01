@@ -11,10 +11,10 @@
 //     lz4f_compress_frame, lz4f_decompress) are callable
 
 use lz4::{
-    compress_inplace_buffer_size, decompress_inplace_buffer_size, decompress_inplace_margin,
-    size_of_state, version_number, version_string, COMPRESS_INPLACE_MARGIN, LZ4_DISTANCE_MAX,
-    LZ4_VERSION_MAJOR, LZ4_VERSION_MINOR, LZ4_VERSION_NUMBER, LZ4_VERSION_RELEASE,
-    LZ4_VERSION_STRING,
+    compress_inplace_buffer_size, crate_version, decompress_inplace_buffer_size,
+    decompress_inplace_margin, size_of_state, version_number, version_string,
+    COMPRESS_INPLACE_MARGIN, CRATE_VERSION, LZ4_DISTANCE_MAX, LZ4_VERSION_MAJOR, LZ4_VERSION_MINOR,
+    LZ4_VERSION_NUMBER, LZ4_VERSION_RELEASE, LZ4_VERSION_STRING,
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -81,6 +81,13 @@ fn version_string_fn_is_static() {
     // Must return a 'static str — verified by the type signature at compile time.
     let s: &'static str = version_string();
     assert!(!s.is_empty());
+}
+
+#[test]
+fn crate_version_is_independent_of_upstream_lz4_version() {
+    assert_eq!(CRATE_VERSION, env!("CARGO_PKG_VERSION"));
+    assert_eq!(crate_version(), env!("CARGO_PKG_VERSION"));
+    assert_ne!(CRATE_VERSION, LZ4_VERSION_STRING);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

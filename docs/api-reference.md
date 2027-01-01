@@ -12,14 +12,19 @@ All public items are re-exported from the crate root (`src/lib.rs`). Import with
 
 ## Version API
 
+`lz4r` separates its independent crate SemVer (`CRATE_VERSION` / `crate_version()`) from the upstream LZ4 reference version (`LZ4_VERSION_*` / `version_number()` / `version_string()`):
+
 ```rust
-pub const LZ4_VERSION_MAJOR:   i32 = 1;
-pub const LZ4_VERSION_MINOR:   i32 = 10;
-pub const LZ4_VERSION_RELEASE: i32 = 0;
-pub const LZ4_VERSION_NUMBER:  i32 = 11000;  // 1*10000 + 10*100 + 0
+pub const CRATE_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const fn crate_version() -> &'static str;
+
+pub const LZ4_VERSION_MAJOR:   u32 = 1;
+pub const LZ4_VERSION_MINOR:   u32 = 10;
+pub const LZ4_VERSION_RELEASE: u32 = 0;
+pub const LZ4_VERSION_NUMBER:  u32 = 11000;  // 1*10000 + 10*100 + 0
 pub const LZ4_VERSION_STRING: &str = "1.10.0";
 
-pub fn version_number() -> i32;
+pub fn version_number() -> u32;
 pub fn version_string() -> &'static str;
 ```
 

@@ -1,73 +1,22 @@
-# Known Issues: lz4-rust
+# Known Issues: lz4r
 
-**Migration**: lz4-to-rust  
-**Source**: LZ4 v1.10.0 (C)  
-**Target**: Rust (stable, edition 2021)  
-**Date**: 2026-02-22  
-**Version**: 1.10.0
+**Source**: LZ4 v1.10.0 (C)
+**Target**: Rust (MSRV 1.85, edition 2021)
+**Crate Version**: 0.1.0 (tracks upstream LZ4 `1.10.0`)
 
 ---
 
 ## Summary
 
-The migration is **complete and correct**. All 856 tests pass. The items listed here are low-severity cosmetic warnings and deliberate feature gaps — none affect correctness or functionality.
+The migration is **complete and verified** — all 2,642 unit, integration, end-to-end, and doc tests pass, and `cargo clippy --all-targets --all-features -- -D warnings` and `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features` both succeed with zero warnings.
+
+The items below document intentional feature differences from the upstream C LZ4 library.
 
 ---
 
-## Build Warnings (16 total, low severity)
+## Build & Lint Warnings
 
-These warnings arise from literal C-to-Rust translation of C idioms. They are non-blocking and do not affect runtime behaviour.
-
-### Category 1: `unused_assignments` (14 warnings)
-
-**Files**: `src/block/compress.rs`, `src/hc/compress_hc.rs`, `src/hc/lz4mid.rs`
-
-**Cause**: C code frequently initialises variables before they are first set by the core logic (e.g., `int ip = 0; /* set in loop */`). Rust's flow analysis flags these as unused initial assignments.
-
-**Suggested fix** (optional):
-```rust
-// Option A: suppress at function scope
-#[allow(unused_assignments)]
-fn lz4_compress_generic_validated(...) { ... }
-
-// Option B: restructure to use uninitialised binding + guaranteed first-use
-// (more idiomatic, but risks diverging from the original C structure)
-```
-
-**Risk if left unfixed**: None. Cosmetic only.
-
----
-
-### Category 2: `unused_labels` (1 warning)
-
-**File**: `src/block/compress.rs`
-
-**Cause**: A `'main: loop` label used in the C-to-Rust goto translation may be flagged as unused if the label is only used by the `break` branch but Rust's analysis cannot confirm this.
-
-**Suggested fix**:
-```rust
-#[allow(unused_labels)]
-'main: loop { ... }
-```
-
-**Risk if left unfixed**: None. Cosmetic only.
-
----
-
-### Category 3: `dead_code` (1 warning)
-
-**File**: One struct field in `src/frame/` or `src/hc/` (exact field depends on build).
-
-**Cause**: A struct field faithfully ported from C is never read in the current Rust code (the C code may have read it in a code path that was refactored during migration).
-
-**Suggested fix**:
-```rust
-#[allow(dead_code)]
-field_name: FieldType,
-```
-Or, if confirmed genuinely unused: remove the field.
-
-**Risk if left unfixed**: None. Cosmetic only.
+All initial compiler, Clippy, and Rustdoc warnings from the original C-to-Rust migration have been resolved. CI enforces `-D warnings` for both Clippy and Rustdoc across all targets and features.
 
 ---
 
