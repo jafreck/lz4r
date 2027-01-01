@@ -83,15 +83,14 @@ fn version_flag_exits_zero() {
 
 #[test]
 fn version_output_contains_version_string() {
-    // Output should contain the version number (parity: lz4cli.c prints LZ4_VERSION_STRING)
+    // Output should contain both the upstream LZ4 version and the crate version.
     let output = Command::new(lz4_bin())
         .arg("--version")
         .output()
         .expect("spawn lz4 --version");
     let stdout = String::from_utf8_lossy(&output.stdout);
-    // Should contain the version tuple "1.10.0" (from Cargo.toml)
     assert!(
-        stdout.contains("1.10.0") || stdout.contains("lz4") || stdout.contains("LZ4"),
+        stdout.contains(lz4::LZ4_VERSION_STRING) && stdout.contains(lz4::CRATE_VERSION),
         "unexpected version output: {stdout}"
     );
 }

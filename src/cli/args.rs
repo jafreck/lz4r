@@ -641,13 +641,15 @@ pub fn parse_args_from(
 
 // ── Private helpers ────────────────────────────────────────────────────────────
 
-/// Prints the version banner to stdout.
+/// Prints the version banner to stdout, reporting both the compatible upstream
+/// LZ4 version and the independent `lz4r` crate version.
 fn print_welcome_message(exe_name: &str) {
     let bits = (std::mem::size_of::<usize>() * 8) as u32;
     println!(
-        "*** {} v{} {}-bit {}, by {} ***",
+        "*** {} v{} (lz4r v{}) {}-bit {}, by {} ***",
         COMPRESSOR_NAME,
-        env!("CARGO_PKG_VERSION"),
+        crate::LZ4_VERSION_STRING,
+        crate::CRATE_VERSION,
         bits,
         IO_MT,
         AUTHOR
